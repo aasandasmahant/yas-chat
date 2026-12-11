@@ -151,7 +151,13 @@ function createAuthService(options = {}) {
     return { status: 404, body: { ok: false, code: "AUTH_ROUTE_NOT_FOUND" } };
   }
 
-  return { handle, authenticate, storeFile };
+  function verifyCsrf(auth, token) {
+    if (!auth || typeof token !== "string" || token.length > 128) return false;
+    const supplied = crypto.createHash("sha256").update(token).digest("hex");
+    return safeEqual(supplied, auth.csrfHash);
+  }
+
+  return { handle, authenticate, verifyCsrf, storeFile };
 }
 
 module.exports = { createAuthService, SESSION_TTL_MS, PASSWORD_MIN };
