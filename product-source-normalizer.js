@@ -15,7 +15,13 @@ const LIMITS = Object.freeze({
   reviewSummary: 500
 });
 
-function finiteNumber(value) {\n  if (typeof value !== "number" && typeof value !== "string") return NaN;\n  if (typeof value === "string" && !value.trim()) return NaN;\n  return Number(value);\n}\n\nfunction cleanText(value, maxLength) {
+function finiteNumber(value) {
+  if (typeof value !== "number" && typeof value !== "string") return NaN;
+  if (typeof value === "string" && !value.trim()) return NaN;
+  return Number(value);
+}
+
+function cleanText(value, maxLength) {
   if (typeof value !== "string") return "";
   return value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, maxLength);
 }
