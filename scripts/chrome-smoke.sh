@@ -31,6 +31,9 @@ fi
 
 curl --fail --silent "http://127.0.0.1:$PORT/styles.css" >/dev/null
 curl --fail --silent "http://127.0.0.1:$PORT/app.js" >/dev/null
+DISCOVERY="$(curl --fail --silent "http://127.0.0.1:$PORT/api/discover/products?limit=5")"
+grep -q '"ok":true' <<<"$DISCOVERY"
+grep -q '"products":\[\]' <<<"$DISCOVERY"
 
 "$CHROME_BIN" \
   --headless \

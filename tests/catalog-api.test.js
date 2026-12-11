@@ -351,3 +351,75 @@ test("concurrent saves for one user remain deduplicated", async () => {
     assert.equal((await list.json()).items.length, 1);
   }, [{ id: "parallel-1", title: "Parallel item", category: "Home", source: "verified-test-fixture" }]);
 });
+
+test("discovery endpoint filters stored products and returns bounded pagination", async () => {
+  const records=[
+    {id:"headphones-a",title:"Alpha Headphones",category:"Electronics",brand:"Alpha",source:"partner-a",price:100,currency:"INR"},
+    {id:"headphones-b",title:"Beta Headphones",category:"Electronics",brand:"Beta",source:"partner-b",price:200,currency:"INR"},
+    {id:"shoe-c",title:"Running Shoes",category:"Sports",source:"partner-a",price:80,currency:"INR"}
+  ];
+  await withServer(async base=>{
+    const response=await fetch(base+"/api/discover/products?q=head&category=Electronics&sort=price_desc&limit=1");
+    const body=await response.json();
+    assert.equal(response.status,200);assert.equal(body.pagination.total,2);
+    assert.equal(body.products[0].id,"headphones-b");assert.equal(body.pagination.hasMore,true);
+    assert.equal(body.pagination.nextOffset,1);
+  },records);
+});
+
+test("discovery endpoint rejects invalid price ranges, sort and pagination", async () => {
+  await withServer(async base=>{
+    for(const query of ["minPrice=-1","minPrice=20&maxPrice=10","currency=RUP","sort=random","offset=1000001"]){
+      const response=await fetch(base+"/api/discover/products?"+query);
+      assert.equal(response.status,400,query);
+      assert.equal((await response.json()).code,"INVALID_DISCOVERY_QUERY");
+    }
+  });
+});
+
+test("provider registry exposes safe metadata and normalizes only authorised server adapters", async () => {
+  const providers=[
+    {id:"trusted-partner",name:"Trusted Partner",url:"https://partner.co.uk",authorized:true,secret:"must-never-leak",
+      fetchProducts:async()=>[{id:"sku-1",title:"Verified Headphones",category:"Electronics",price:1200,currency:"INR",buyUrl:"https://shop.co.uk/sku-1"}]},
+    {id:"unapproved",name:"Unapproved",url:"https://unapproved.co.uk",authorized:false,
+      fetchProducts:async()=>[{id:"fake",title:"Fake",category:"Home",price:1,currency:"INR"}]}
+  ];
+  await withServer(async base=>{
+    const listed=await (await fetch(base+"/api/discover/providers")).json();
+    assert.equal(listed.providers.length,1);assert.equal(JSON.stringify(listed).includes("must-never-leak"),false);
+    const body=await (await fetch(base+"/api/discover/products?q=headphones")).json();
+    assert.equal(body.products.length,1);assert.equal(body.products[0].id,"trusted-partner:sku-1");
+    assert.equal(body.products[0].currency,"INR");
+  },[],{productProviders:providers,providerCacheTtlMs:0});
+});
+
+test("provider failures do not break catalogue discovery", async () => {
+  const providers=[{id:"broken",name:"Broken Provider",url:"https://broken.co.uk",authorized:true,fetchProducts:async()=>{throw new Error("provider down")}}];
+  await withServer(async base=>{
+    const response=await fetch(base+"/api/discover/products");
+    assert.equal(response.status,200);assert.deepEqual((await response.json()).products,[]);
+  },[],{productProviders:providers});
+});
+
+test("provider registry ignores unsafe or incomplete server configuration", async () => {
+  const providers=[
+    {id:"unsafe",name:"Unsafe",url:"http://unsafe.co.uk",authorized:true,fetchProducts:async()=>[]},
+    {id:"no-adapter",name:"No Adapter",url:"https://safe.co.uk",authorized:true}
+  ];
+  await withServer(async base=>{
+    const body=await (await fetch(base+"/api/discover/providers")).json();
+    assert.deepEqual(body.providers,[]);
+  },[],{productProviders:providers});
+});
+
+test("provider adapter timeout fails soft and signals cancellation", async () => {
+  let aborted = false;
+  const providers=[{id:"slow",name:"Slow Provider",url:"https://slow.co.uk",authorized:true,
+    fetchProducts:({signal})=>new Promise(resolve=>{signal.addEventListener("abort",()=>{aborted=true;resolve([]);},{once:true});})}];
+  await withServer(async base=>{
+    const response=await fetch(base+"/api/discover/products");
+    assert.equal(response.status,200);
+    assert.deepEqual((await response.json()).products,[]);
+    assert.equal(aborted,true);
+  },[],{productProviders:providers,providerTimeoutMs:250,providerCacheTtlMs:0});
+});
