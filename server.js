@@ -198,7 +198,7 @@ function createServer(options = {}) {
             const result = await chat.create(auth.user.id, recipient.id);
             return sendJson(res, result.status, result.conversation ? { ok: true, conversation: result.conversation, duplicate: result.duplicate } : { ok: false, code: result.code });
           }
-          const match = pathname.match(/^\\/api\\/chat\\/conversations\\/([A-Za-z0-9-]+)(?:\\/(messages|read))?$/);
+          const match = pathname.match(/^\/api\/chat\/conversations\/([A-Za-z0-9-]+)(?:\/(messages|read))?$/);
           if (!match) return sendJson(res, 404, { ok: false, code: "CHAT_ROUTE_NOT_FOUND" });
           const conversationId = match[1], action = match[2] || "";
           if (req.method === "GET" && action === "messages") {
