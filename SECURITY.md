@@ -16,3 +16,14 @@ Never put API keys, passwords, private tokens, signing keys or database credenti
 ## Limits
 
 These controls are not a malware scanner and cannot guarantee that a device, hosting provider, dependency, browser or future integration is free of malware. Before production, add authenticated access, rate limits, CSRF protection for cookie-authenticated writes, secure password/session handling, dependency and secret scanning, backups, monitoring and an independent penetration test.
+
+
+## Step 5 account/session baseline
+
+- Passwords are stored as salted scrypt hashes; plaintext passwords are never persisted.
+- Session cookies are opaque, HttpOnly, SameSite=Lax, and Secure when `NODE_ENV=production`; only SHA-256 session-token hashes are stored.
+- Registration/login are throttled per IP in process memory. Logout requires the CSRF token returned at registration/login.
+- Account/session data is written under `data/private/`, which is ignored by Git and created with restrictive directory/file modes where supported.
+- The JSON store is single-process development storage only. It is not a transactional database and must not be used across multiple server replicas or as production persistence.
+- Email verification, password reset, account recovery, user profile editing, persistent saved products, session revocation UI, and production database migration remain unimplemented.
+- Set `NODE_ENV=production` behind correctly configured HTTPS before exposing the service; do not put secrets in browser code or Git.
