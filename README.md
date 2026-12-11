@@ -52,16 +52,18 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 2. Product data model, read-only catalogue API and Home Screen integration
 3. Product detail endpoint and accessible details panel
 4. Security baseline: safe request handling, static-file containment and browser security headers
-5. Account/session foundation and private saved-product API (limited single-process development baseline; UI integration and production storage remain pending)
-6. Authorised product sources and verified offers
-7. Manufacturer, brand, marketplace and seller identity
-8. Attributed text-review ingestion
-9. Evidence-based recommendation engine
-10. Affiliate tracking and proposed 30% user share of actually received and approved platform commission, subject to partner terms
-11. Sponsored ads and ad administration
-12. Secure accounts, private/group chat, Owner Admin, roles and audit controls
-13. Privacy Policy, Terms, About and commission policy
-14. Integration, security, performance, deployment and phased launch
+5. Account/session foundation and private saved-product API
+6. Authorised product discovery foundation and provider adapter contract
+7. Private messaging foundation with participant-scoped access
+8. Language and user preferences
+9. Manufacturer, brand, marketplace and seller identity
+10. Attributed text-review ingestion
+11. Evidence-based recommendation engine
+12. Affiliate tracking and proposed 30% user share of actually received and approved platform commission, subject to partner terms
+13. Sponsored ads and ad administration
+14. Owner Admin, roles, secure account controls and audit logging
+15. Privacy Policy, Terms, About and commission policy
+16. Integration, security, performance, deployment and phased launch
 
 ## Production status
 
