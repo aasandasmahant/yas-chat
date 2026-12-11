@@ -78,3 +78,16 @@ This is an early development build, not a production-ready service. Security hea
 - Cookie-session writes require the session CSRF token. Private chat records are stored separately under `data/private/chat-store.json` with restrictive directory/file permissions and atomic replacement.
 - Unread counts and per-user read receipts are supported. The browser chat screen supports starting conversations, loading messages, sending and manual refresh.
 - This is a single-process JSON persistence foundation. It is not yet a multi-instance database, end-to-end encrypted messenger, WebSocket/live-delivery service, push-notification system, attachment service or moderation/reporting platform. Do not expose it as a production-scale real-time messaging service until those systems are designed and deployed.
+
+## Step 8 — language and user preferences
+
+- Adds a Language & Display screen reachable from the left menu and the three-dot Settings menu.
+- Core navigation and common interface labels have translations for English, Hindi, Spanish, French, Portuguese, Arabic, Bengali and Indonesian.
+- Arabic applies right-to-left document direction; the other supported languages use left-to-right layout.
+- Language, theme (system/light/dark) and compact-layout preferences can be saved locally for guests and synced to an authenticated account.
+- `GET /api/preferences` reads the signed-in user's preferences; `PUT /api/preferences` validates and saves only the supported preference fields.
+- Preference writes require the authenticated session's CSRF token. Preferences are scoped by account and stored in a separate private JSON file for single-process development.
+- Product descriptions and chat messages remain in their original language. Automatic message translation, machine translation of catalogue content and translated partner feeds are not included.
+- The eight-language interface dictionary currently covers core navigation and common labels, not every sentence or all future screens. New UI strings must be added to the dictionaries before claiming complete localization.
+- Theme and compact-layout options are presentation preferences; they do not alter product ranking, sponsored placement, account permissions or privacy controls.
+
