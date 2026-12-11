@@ -164,3 +164,12 @@ test("Home Screen loads same-origin external assets for strict CSP", async () =>
     assert.match(js.headers.get("content-type"), /javascript/);
   });
 });
+
+test("health endpoint fails closed when catalogue file is missing", async () => {
+  await withServer(async (base, ctx) => {
+    fs.unlinkSync(ctx.dataFile);
+    const response = await fetch(base + "/api/health");
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "CATALOGUE_UNAVAILABLE");
+  });
+});
