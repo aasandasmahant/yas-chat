@@ -31,6 +31,7 @@ fi
 
 curl --fail --silent "http://127.0.0.1:$PORT/styles.css" >/dev/null
 curl --fail --silent "http://127.0.0.1:$PORT/app.js" >/dev/null
+curl --fail --silent "http://127.0.0.1:$PORT/i18n.js" >/dev/null
 DISCOVERY="$(curl --fail --silent "http://127.0.0.1:$PORT/api/discover/products?limit=5")"
 grep -q '"ok":true' <<<"$DISCOVERY"
 grep -q '"products":\[\]' <<<"$DISCOVERY"
@@ -49,6 +50,8 @@ grep -q "Discover better. Decide smarter." "$DOM_FILE"
 grep -q "No verified products are available yet." "$DOM_FILE"
 grep -q 'href="/styles.css"' "$DOM_FILE"
 grep -q 'src="/app.js"' "$DOM_FILE"
+grep -q 'src="/i18n.js"' "$DOM_FILE"
+grep -q "Language &amp; display\|Language & display" "$DOM_FILE"
 
 if grep -E "Refused to (execute|apply)|Uncaught (ReferenceError|TypeError)|net::ERR_" "$CHROME_LOG"; then
   cat "$CHROME_LOG"

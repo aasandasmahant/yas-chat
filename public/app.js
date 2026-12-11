@@ -6,10 +6,53 @@ let catalogLoading=true;
 let catalogError=false;
 let activeCategory="For You",query="",saved=new Set(),liked=new Set();
 let authenticatedUser=null,csrfToken=null,authMode="login",savedView=false,savedLoading=false;
+let appPreferences={language:"en",theme:"system",compactMode:false};
 
 const feed=document.getElementById("feed"),toast=document.getElementById("toast");
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.classList.remove("show"),2300)}
 function safeText(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+
+function readLocalPreferences(){
+ try{const raw=localStorage.getItem("yas-chat-preferences");if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object")appPreferences={...appPreferences,...p}}}catch{}
+}
+function applyPreferences(){
+ window.YAS_THEME=appPreferences.theme||"system";window.YAS_COMPACT=!!appPreferences.compactMode;
+ if(window.YAS_I18N)window.YAS_I18N.apply(appPreferences.language||"en");
+ const lang=document.getElementById("languageSelect"),theme=document.getElementById("themeSelect"),compact=document.getElementById("compactMode");
+ if(lang)lang.value=appPreferences.language||"en";if(theme)theme.value=appPreferences.theme||"system";if(compact)compact.checked=!!appPreferences.compactMode;
+ renderCategories();renderFeed();
+}
+async function loadPreferences(){
+ if(authenticatedUser){
+  const response=await fetch("/api/preferences",{headers:{"Accept":"application/json"},credentials:"same-origin"});
+  if(response.ok){const data=await response.json();appPreferences={...appPreferences,...data.preferences};try{localStorage.setItem("yas-chat-preferences",JSON.stringify(appPreferences))}catch{}}
+ }
+ applyPreferences();
+ document.getElementById("preferencesStatus").textContent=authenticatedUser?"Your preferences are saved to your YAS Chat account.":"Sign in to sync preferences across devices. Your language choice is saved on this device meanwhile.";
+}
+function showLanguageView(){
+ document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=false;
+ for(const selector of [".welcome","#accountPanel","#categories",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
+ document.getElementById("languagePanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function saveDevicePreferences(){try{localStorage.setItem("yas-chat-preferences",JSON.stringify(appPreferences))}catch{}}
+document.getElementById("languageSelect").addEventListener("change",e=>{appPreferences.language=e.target.value;applyPreferences()});
+document.getElementById("themeSelect").addEventListener("change",e=>{appPreferences.theme=e.target.value;applyPreferences()});
+document.getElementById("compactMode").addEventListener("change",e=>{appPreferences.compactMode=e.target.checked;applyPreferences()});
+document.getElementById("preferencesForm").addEventListener("submit",async e=>{
+ e.preventDefault();const button=document.getElementById("savePreferences");button.disabled=true;
+ try{
+  if(authenticatedUser){
+   const response=await fetch("/api/preferences",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...appPreferences,csrfToken})});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.code||"PREFERENCES_SAVE_FAILED");
+   appPreferences={...appPreferences,...data.preferences};
+  }
+  saveDevicePreferences();applyPreferences();
+  document.getElementById("preferencesStatus").textContent=authenticatedUser?"Preferences saved to your account.":"Preferences saved on this device. Sign in to sync them across devices.";
+ }catch(error){document.getElementById("preferencesStatus").textContent=error.message}
+ finally{button.disabled=false}
+});
 
 function authFeedback(message){document.getElementById("authFeedback").textContent=message}
 function updateAccountUI(){
@@ -31,13 +74,13 @@ async function loadSaved(){
  finally{savedLoading=false;renderFeed()}
 }
 async function bootstrapSession(){
- try{const me=await fetch("/api/auth/me",{headers:{"Accept":"application/json"},credentials:"same-origin"});if(!me.ok)throw new Error("SIGNED_OUT");const payload=await me.json();authenticatedUser=payload.user;const fresh=await authRequest("/api/auth/csrf",{});csrfToken=fresh.csrfToken;updateAccountUI();await loadSaved()}
- catch{authenticatedUser=null;csrfToken=null;updateAccountUI();renderFeed()}
+ try{const me=await fetch("/api/auth/me",{headers:{"Accept":"application/json"},credentials:"same-origin"});if(!me.ok)throw new Error("SIGNED_OUT");const payload=await me.json();authenticatedUser=payload.user;const fresh=await authRequest("/api/auth/csrf",{});csrfToken=fresh.csrfToken;updateAccountUI();await loadSaved();await loadPreferences()}
+ catch{authenticatedUser=null;csrfToken=null;readLocalPreferences();updateAccountUI();applyPreferences();renderFeed()}
 }
 document.getElementById("authMode").addEventListener("click",()=>{authMode=authMode==="login"?"register":"login";document.getElementById("authPassword").setAttribute("autocomplete",authMode==="login"?"current-password":"new-password");document.getElementById("authSubmit").textContent=authMode==="login"?"Sign in":"Create account";updateAccountUI();authFeedback("")});
 document.getElementById("authForm").addEventListener("submit",async event=>{
  event.preventDefault();const button=document.getElementById("authSubmit");button.disabled=true;authFeedback("Please wait…");
- try{const payload=await authRequest("/api/auth/"+authMode,{email:document.getElementById("authEmail").value,password:document.getElementById("authPassword").value});authenticatedUser=payload.user;csrfToken=payload.csrfToken;document.getElementById("authPassword").value="";updateAccountUI();authFeedback("Account session ready.");await loadSaved()}
+ try{const payload=await authRequest("/api/auth/"+authMode,{email:document.getElementById("authEmail").value,password:document.getElementById("authPassword").value});authenticatedUser=payload.user;csrfToken=payload.csrfToken;document.getElementById("authPassword").value="";updateAccountUI();authFeedback("Account session ready.");await loadSaved();await loadPreferences()}
  catch(error){authFeedback(error.message==="PASSWORD_POLICY_FAILED"?"Use a password between 12 and 256 characters.":error.message==="ACCOUNT_ALREADY_EXISTS"?"An account with this email already exists.":error.message==="INVALID_CREDENTIALS"?"Email or password is incorrect.":error.message==="AUTH_RATE_LIMITED"?"Too many attempts. Please try again later.":error.message)}
  finally{button.disabled=false}
 });
@@ -56,10 +99,10 @@ async function saveProduct(id){
  }
  renderFeed();notify(saved.has(id)?"Saved to your account":"Removed from saved products")
 }
-function renderCategories(){const box=document.getElementById("categories");box.replaceChildren();categories.forEach(cat=>{const b=document.createElement("button");b.className="chip"+(activeCategory===cat?" active":"");b.textContent=cat;b.type="button";b.addEventListener("click",()=>{activeCategory=cat;renderCategories();loadCatalog()});box.appendChild(b)})}
+function renderCategories(){const box=document.getElementById("categories");box.replaceChildren();categories.forEach(cat=>{const b=document.createElement("button");b.className="chip"+(activeCategory===cat?" active":"");b.textContent=window.YAS_I18N?window.YAS_I18N.category(cat):cat;b.type="button";b.addEventListener("click",()=>{activeCategory=cat;renderCategories();loadCatalog()});box.appendChild(b)})}
 function productCard(p){const article=document.createElement("article");article.className="product";article.dataset.id=p.id;
 article.innerHTML='<div class="visual"><div class="visual-placeholder"><b>▧</b>Product image unavailable</div><span class="price-label">'+safeText(p.price)+'</span></div><div class="product-body"><div class="identity"><div class="brandmark">'+safeText(p.initial)+'</div><div><strong>'+safeText(p.brand)+'</strong><small>'+safeText(p.maker)+'</small></div></div><h3>'+safeText(p.title)+'</h3><div class="description">'+safeText(p.description)+'</div><div class="metadata">Product ID: '+safeText(p.id)+' · Seller: not connected</div><div class="pills"><span class="pill unknown">Recommendation: Insufficient Data</span><span class="pill">Text reviews pending</span></div><div class="actions"><button class="action '+(liked.has(p.id)?"selected":"")+'" data-action="like" type="button">'+(liked.has(p.id)?"♥ Liked":"♡ Like")+'</button><button class="action" data-action="comment" type="button">Comment</button><button class="action" data-action="share" type="button">Share</button><button class="action '+(saved.has(p.id)?"selected":"")+'" data-action="save" type="button">'+(saved.has(p.id)?"✓ Saved":"♡ Save")+'</button><button class="action" data-action="details" type="button">Details</button></div></div>';return article}
-function renderFeed(){const visible=products.filter(p=>(!savedView||saved.has(p.id))&&(activeCategory==="For You"||activeCategory==="More"||p.category===activeCategory)&&(!query||(p.title+" "+(p.brand||"")+" "+p.category).toLowerCase().includes(query)));feed.replaceChildren();if(!visible.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=savedView&&!authenticatedUser?"Sign in to see your saved products.":savedView&&!savedLoading?"You have no saved products yet. Save a verified product from the Home feed.":catalogLoading?"Loading verified product catalogue…":catalogError?"Product catalogue is temporarily unavailable. Please try again later.":"No verified products are available yet. The catalogue will show products only after an authorised source is connected.";feed.appendChild(empty)}else{visible.forEach((p,i)=>{feed.appendChild(productCard(p));if((i+1)%5===0){const ad=document.createElement("aside");ad.className="adslot";ad.innerHTML='<div class="ad-icon">✦</div><div><strong>Sponsored placement</strong><small>Ad inventory is not connected. Paid placement will be labelled separately from product recommendations.</small></div><span class="ad-label">ADVERTISEMENT</span>';feed.appendChild(ad)}})}document.getElementById("feedTitle").textContent=savedView?"Your saved products":activeCategory==="For You"?"Recommended discovery":activeCategory+" discovery";document.getElementById("feedCount").textContent=catalogLoading?"Loading catalogue…":catalogError?"Catalogue unavailable":visible.length+" verified catalogue records"}
+function renderFeed(){const visible=products.filter(p=>(!savedView||saved.has(p.id))&&(activeCategory==="For You"||activeCategory==="More"||p.category===activeCategory)&&(!query||(p.title+" "+(p.brand||"")+" "+p.category).toLowerCase().includes(query)));feed.replaceChildren();if(!visible.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=savedView&&!authenticatedUser?"Sign in to see your saved products.":savedView&&!savedLoading?"You have no saved products yet. Save a verified product from the Home feed.":catalogLoading?"Loading verified product catalogue…":catalogError?"Product catalogue is temporarily unavailable. Please try again later.":"No verified products are available yet. The catalogue will show products only after an authorised source is connected.";feed.appendChild(empty)}else{visible.forEach((p,i)=>{feed.appendChild(productCard(p));if((i+1)%5===0){const ad=document.createElement("aside");ad.className="adslot";ad.innerHTML='<div class="ad-icon">✦</div><div><strong>Sponsored placement</strong><small>Ad inventory is not connected. Paid placement will be labelled separately from product recommendations.</small></div><span class="ad-label">ADVERTISEMENT</span>';feed.appendChild(ad)}})}document.getElementById("feedTitle").textContent=savedView?(window.YAS_I18N?window.YAS_I18N.translate("savedTitle"):"Your saved products"):activeCategory==="For You"?(window.YAS_I18N?window.YAS_I18N.translate("feedTitle"):"Recommended discovery"):(window.YAS_I18N?window.YAS_I18N.category(activeCategory):activeCategory)+" discovery";document.getElementById("feedCount").textContent=catalogLoading?"Loading catalogue…":catalogError?"Catalogue unavailable":visible.length+" verified catalogue records"}
 let searchTimer=null;
 document.getElementById("search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();renderFeed();clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadCatalog(),250)});
 let catalogRequest=0;
@@ -97,6 +140,8 @@ async function chatRequest(path,method="GET",payload){
  if(!response.ok)throw new Error(data.code||"CHAT_REQUEST_FAILED");return data;
 }
 function showChatView(show){
+ document.getElementById("languagePanel").hidden=true;
+ document.getElementById("accountPanel").hidden=false;
  document.getElementById("chatPanel").hidden=!show;
  document.getElementById("categories").hidden=show;
  document.querySelector(".feed-head").hidden=show;
@@ -151,7 +196,7 @@ async function openChatView(){
  await loadConversations();
 }
 
-document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.nav;closeDrawer();dots.classList.remove("open");if(page==="chat"){openChatView()}else if(page==="home"){showChatView(false);savedView=false;activeCategory="For You";renderCategories();renderFeed()}else if(page==="saved"){showChatView(false);savedView=true;loadSaved();notify("Showing your account saved products")}else if(page==="profile"){showChatView(false);document.getElementById("accountPanel").scrollIntoView({behavior:"smooth",block:"center"})}else notify(page==="chat"?"Chat screen is planned for Step 7.":page==="saved"?"Saved items are demo-session only until accounts and database are connected.":page==="profile"?"User profile will be implemented with authentication.":page==="language"?"Language preferences and automatic translation are planned for Step 8.":page==="legal"?"Privacy Policy, Terms and Commission Policy are planned for Step 12.":page==="about"?"YAS Chat — global product discovery and messaging platform.":page==="report"?"Report workflow will be connected with moderation and support.":"This section will be implemented in its dedicated step.")}));
+document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.nav;closeDrawer();dots.classList.remove("open");if(page==="chat"){openChatView()}else if(page==="language"||page==="settings"){showLanguageView()}else if(page==="home"){showChatView(false);document.getElementById("languagePanel").hidden=true;savedView=false;activeCategory="For You";renderCategories();renderFeed()}else if(page==="saved"){showChatView(false);savedView=true;loadSaved();notify("Showing your account saved products")}else if(page==="profile"){showChatView(false);document.getElementById("accountPanel").scrollIntoView({behavior:"smooth",block:"center"})}else notify(page==="chat"?"Chat screen is planned for Step 7.":page==="saved"?"Saved items are demo-session only until accounts and database are connected.":page==="profile"?"User profile will be implemented with authentication.":page==="language"?"Choose your preferred language.":page==="legal"?"Privacy Policy, Terms and Commission Policy are planned for Step 12.":page==="about"?"YAS Chat — global product discovery and messaging platform.":page==="report"?"Report workflow will be connected with moderation and support.":"This section will be implemented in its dedicated step.")}));
 document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{savedView=false;activeCategory=b.dataset.category;renderCategories();loadCatalog();closeDrawer()}));
-renderCategories();updateAccountUI();showChatView(false);loadCatalog();bootstrapSession();
+readLocalPreferences();applyPreferences();renderCategories();updateAccountUI();showChatView(false);document.getElementById("languagePanel").hidden=true;loadCatalog();bootstrapSession();
 })();

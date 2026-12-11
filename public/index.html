@@ -13,21 +13,21 @@
 <aside class="drawer" id="drawer" aria-label="Main menu">
  <button class="iconbtn drawer-close" id="closeDrawer" aria-label="Close menu">×</button>
  <div class="drawer-head"><div class="logo">Y</div><div class="brand">YAS Chat<small>DISCOVER • CONNECT</small></div></div>
- <button class="side-link active" data-nav="home"><span>⌂</span>Home</button>
- <button class="side-link" data-nav="chat"><span>▤</span>Chat</button>
- <button class="side-link" data-nav="saved"><span>♡</span>Saved Products</button>
- <button class="side-link" data-nav="profile"><span>◎</span>My Profile</button>
+ <button class="side-link active" data-nav="home" data-i18n="home"><span>⌂</span>Home</button>
+ <button class="side-link" data-nav="chat" data-i18n="chat"><span>▤</span>Chat</button>
+ <button class="side-link" data-nav="saved" data-i18n="saved"><span>♡</span>Saved Products</button>
+ <button class="side-link" data-nav="profile" data-i18n="profile"><span>◎</span>My Profile</button>
  <div class="side-title">PREFERENCES</div>
- <button class="side-link" data-nav="language"><span>文</span>Language</button>
- <button class="side-link" data-nav="settings"><span>⚙</span>Settings</button>
- <button class="side-link" data-nav="help"><span>?</span>Help & Support</button>
- <button class="side-link" data-nav="legal"><span>▧</span>Privacy & Terms</button>
+ <button class="side-link" data-nav="language" data-i18n="language"><span>文</span>Language</button>
+ <button class="side-link" data-nav="settings" data-i18n="settings"><span>⚙</span>Settings</button>
+ <button class="side-link" data-nav="help" data-i18n="help"><span>?</span>Help & Support</button>
+ <button class="side-link" data-nav="legal" data-i18n="legal"><span>▧</span>Privacy & Terms</button>
 </aside>
 <header class="topbar">
  <button class="iconbtn" id="menuBtn" aria-label="Open navigation">☰</button>
  <div class="logo" aria-label="YAS Chat logo">Y</div><div class="brand">YAS Chat<small>DISCOVER • CONNECT</small></div>
  <div class="grow"></div>
- <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search products" aria-label="Search products"></label>
+ <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search products" aria-label="Search products" data-i18n-placeholder="search"></label>
  <div class="top-actions"><button class="iconbtn" id="dotsBtn" aria-label="More options">⋮</button><div class="menu" id="dotsMenu">
  <button data-nav="settings">⚙ Settings</button><button data-nav="language">文 Language</button><button data-nav="help">? Help & Support</button><button data-nav="report">⚑ Report a Problem</button><button data-nav="about">ⓘ About YAS Chat</button>
  </div></div>
@@ -48,10 +48,10 @@
   <div class="side-note">Independent product information. Recommendations require reliable evidence. Sponsored placements never buy a better recommendation.</div>
  </aside>
  <main>
-  <section class="welcome"><div class="eyebrow">GLOBAL PRODUCT DISCOVERY</div><h1>Discover better. Decide smarter.</h1><p>Explore products and compare information from authorised sources. Unverified details are never presented as facts.</p></section>
+  <section class="welcome"><div class="eyebrow" data-i18n="eyebrow">GLOBAL PRODUCT DISCOVERY</div><h1 data-i18n="welcomeTitle">Discover better. Decide smarter.</h1><p data-i18n="welcomeDescription">Explore products and compare information from authorised sources. Unverified details are never presented as facts.</p></section>
 
   <section class="account-panel" id="accountPanel" aria-label="Account">
-   <div class="account-copy"><strong id="accountHeading">Your YAS Chat account</strong><p id="accountStatus">Sign in to keep your saved products private across sessions.</p></div>
+   <div class="account-copy"><strong id="accountHeading" data-i18n="account">Your YAS Chat account</strong><p id="accountStatus">Sign in to keep your saved products private across sessions.</p></div>
    <form id="authForm" class="auth-form">
     <label>Email <input id="authEmail" type="email" autocomplete="email" maxlength="254" required></label>
     <label>Password <input id="authPassword" type="password" autocomplete="current-password" minlength="12" maxlength="256" required></label>
@@ -66,15 +66,29 @@
    <div class="chat-layout"><aside id="conversationList" class="conversation-list" aria-label="Conversations">Sign in to view conversations.</aside><section class="chat-thread"><div id="chatMessages" class="chat-messages" aria-live="polite">Choose a conversation.</div><form id="sendMessageForm" class="chat-compose"><label class="sr-only" for="chatMessage">Message</label><textarea id="chatMessage" maxlength="4000" rows="2" placeholder="Write a message…" required></textarea><button class="auth-button" type="submit">Send</button></form></section></div>
    <p class="chat-note">Step 7 supports secure stored messaging and manual refresh. Live WebSocket delivery and push notifications are not enabled.</p>
   </section>
+  <section class="language-panel" id="languagePanel" hidden aria-labelledby="languageTitle">
+   <div class="language-heading"><div><h2 id="languageTitle" data-i18n="languageTitle">Language & display</h2><p data-i18n="languageDescription">Choose the language used for YAS Chat navigation and interface labels.</p></div></div>
+   <form id="preferencesForm" class="preferences-form">
+    <label for="languageSelect"><span data-i18n="languageLabel">App language</span><select id="languageSelect" name="language">
+     <option value="en">English</option><option value="hi">हिन्दी</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="ar">العربية</option><option value="bn">বাংলা</option><option value="id">Bahasa Indonesia</option>
+    </select></label>
+    <label for="themeSelect"><span data-i18n="themeLabel">Appearance</span><select id="themeSelect" name="theme"><option value="system" data-i18n="themeSystem">System default</option><option value="light" data-i18n="themeLight">Light</option><option value="dark" data-i18n="themeDark">Dark</option></select></label>
+    <label class="compact-option"><input id="compactMode" type="checkbox"><span data-i18n="compactLabel">Compact layout</span></label>
+    <button class="auth-button" id="savePreferences" type="submit" data-i18n="savePreferences">Save preferences</button>
+   </form>
+   <p id="preferencesStatus" class="preferences-status" role="status" aria-live="polite" data-i18n="preferencesGuest">Sign in to sync preferences across devices. Your language choice is saved on this device meanwhile.</p>
+   <p class="language-note" data-i18n="translationNote">Interface translations cover core navigation and common labels. Product descriptions and user messages remain in their original language; automatic message translation is not enabled.</p>
+  </section>
   <nav class="categorybar" id="categories" aria-label="Product categories"></nav>
-  <div class="feed-head"><div><h2 id="feedTitle">Recommended discovery</h2><p id="feedCount">Loading verified product catalogue…</p></div><span class="sort-label">Evidence-first</span></div>
+  <div class="feed-head"><div><h2 id="feedTitle" data-i18n="feedTitle">Recommended discovery</h2><p id="feedCount">Loading verified product catalogue…</p></div><span class="sort-label" data-i18n="evidence">Evidence-first</span></div>
   <section class="grid" id="feed" aria-label="Product feed"></section>
   <p class="disclaimer">Catalogue integrity: products and offer details appear only when supplied by authorised sources. The current catalogue may be empty; no prices, ratings, sellers or recommendations are invented.</p>
  </main>
 </div>
-<nav class="bottom" aria-label="Main navigation"><button class="active" data-nav="home"><b>⌂</b>Home</button><button data-nav="chat"><b>▤</b>Chat</button><button data-nav="saved"><b>♡</b>Saved</button><button data-nav="profile"><b>◎</b>Profile</button></nav>
+<nav class="bottom" aria-label="Main navigation"><button class="active" data-nav="home" data-i18n="home"><b>⌂</b>Home</button><button data-nav="chat" data-i18n="chat"><b>▤</b>Chat</button><button data-nav="saved" data-i18n="saved"><b>♡</b>Saved</button><button data-nav="profile" data-i18n="profile"><b>◎</b>Profile</button></nav>
 <section class="detail-overlay" id="detailOverlay" role="dialog" aria-modal="true" aria-labelledby="detailTitle" aria-hidden="true"><div class="detail-panel"><div class="detail-head"><h2 id="detailTitle">Product details</h2><button class="detail-close" id="detailClose" type="button" aria-label="Close product details">Close ✕</button></div><div class="detail-body" id="detailBody" aria-live="polite">Loading product details…</div></div></section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/i18n.js" defer></script>
 <script src="/app.js" defer></script>
 </body>
 </html>
