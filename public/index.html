@@ -66,6 +66,19 @@
    <div class="chat-layout"><aside id="conversationList" class="conversation-list" aria-label="Conversations">Sign in to view conversations.</aside><section class="chat-thread"><div id="chatMessages" class="chat-messages" aria-live="polite">Choose a conversation.</div><form id="sendMessageForm" class="chat-compose"><label class="sr-only" for="chatMessage">Message</label><textarea id="chatMessage" maxlength="4000" rows="2" placeholder="Write a message…" required></textarea><button class="auth-button" type="submit">Send</button></form></section></div>
    <p class="chat-note">Step 7 supports secure stored messaging and manual refresh. Live WebSocket delivery and push notifications are not enabled.</p>
   </section>
+  <section class="language-panel" id="languagePanel" hidden aria-labelledby="languageTitle">
+   <div class="language-heading"><div><h2 id="languageTitle" data-i18n="languageTitle">Language & display</h2><p data-i18n="languageDescription">Choose the language used for YAS Chat navigation and interface labels.</p></div></div>
+   <form id="preferencesForm" class="preferences-form">
+    <label for="languageSelect"><span data-i18n="languageLabel">App language</span><select id="languageSelect" name="language">
+     <option value="en">English</option><option value="hi">हिन्दी</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="ar">العربية</option><option value="bn">বাংলা</option><option value="id">Bahasa Indonesia</option>
+    </select></label>
+    <label for="themeSelect"><span data-i18n="themeLabel">Appearance</span><select id="themeSelect" name="theme"><option value="system" data-i18n="themeSystem">System default</option><option value="light" data-i18n="themeLight">Light</option><option value="dark" data-i18n="themeDark">Dark</option></select></label>
+    <label class="compact-option"><input id="compactMode" type="checkbox"><span data-i18n="compactLabel">Compact layout</span></label>
+    <button class="auth-button" id="savePreferences" type="submit" data-i18n="savePreferences">Save preferences</button>
+   </form>
+   <p id="preferencesStatus" class="preferences-status" role="status" aria-live="polite" data-i18n="preferencesGuest">Sign in to sync preferences across devices. Your language choice is saved on this device meanwhile.</p>
+   <p class="language-note" data-i18n="translationNote">Interface translations cover core navigation and common labels. Product descriptions and user messages remain in their original language; automatic message translation is not enabled.</p>
+  </section>
   <nav class="categorybar" id="categories" aria-label="Product categories"></nav>
   <div class="feed-head"><div><h2 id="feedTitle">Recommended discovery</h2><p id="feedCount">Loading verified product catalogue…</p></div><span class="sort-label">Evidence-first</span></div>
   <section class="grid" id="feed" aria-label="Product feed"></section>
@@ -75,6 +88,6 @@
 <nav class="bottom" aria-label="Main navigation"><button class="active" data-nav="home"><b>⌂</b>Home</button><button data-nav="chat"><b>▤</b>Chat</button><button data-nav="saved"><b>♡</b>Saved</button><button data-nav="profile"><b>◎</b>Profile</button></nav>
 <section class="detail-overlay" id="detailOverlay" role="dialog" aria-modal="true" aria-labelledby="detailTitle" aria-hidden="true"><div class="detail-panel"><div class="detail-head"><h2 id="detailTitle">Product details</h2><button class="detail-close" id="detailClose" type="button" aria-label="Close product details">Close ✕</button></div><div class="detail-body" id="detailBody" aria-live="polite">Loading product details…</div></div></section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/app.js" defer></script>
+<script src="/i18n.js" defer></script>\n<script src="/app.js" defer></script>
 </body>
 </html>
