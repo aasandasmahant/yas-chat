@@ -1,6 +1,8 @@
 "use strict";
 
 const net = require("node:net");
+const { normalizeIdentity } = require("./product-identity");
+const { normalizeAttributedReviews } = require("./product-reviews");
 
 const LIMITS = Object.freeze({
   id: 120,
@@ -118,7 +120,8 @@ function normalizeAuthorizedProduct(input, source) {
     ...(imageUrl ? { imageUrl } : {}),
     ...(Number.isFinite(originalPrice) && originalPrice > price ? { originalPrice } : {}),
     ...(Number.isFinite(timestamp) ? { updatedAt: new Date(timestamp).toISOString() } : {}),
-    reviewSources: normalizeReviewSources(input.reviewSources)
+    ...normalizeIdentity(input, source),
+    reviewSources: normalizeAttributedReviews(input.reviewSources, source)
   };
 }
 
