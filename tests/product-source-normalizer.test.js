@@ -84,3 +84,20 @@ test("requires a valid authorised provider identity and HTTPS source URL", () =>
     { ...source, url: "http://partner.co.uk" }
   ), null);
 });
+
+
+test("authorised product identity and review evidence are normalised with explicit trust states", () => {
+  const result = normalizeAuthorizedProduct({
+    id: "identity-1", title: "Identity Product", category: "Home", price: 10, currency: "INR",
+    brand: "Acme", manufacturer: { name: "Acme Ltd" },
+    marketplace: { name: "Market One" },
+    seller: { name: "Seller One", verified: true, evidenceUrl: "https://shop.co.uk/seller/one" },
+    reviewSources: [{ platform: "Store A", url: "https://reviews.co.uk/item/1", rating: 4.5, reviewCount: 20, verified: true }]
+  }, source);
+  assert.equal(result.brand.name, "Acme");
+  assert.equal(result.brand.identityStatus, "source-supplied");
+  assert.equal(result.manufacturer.name, "Acme Ltd");
+  assert.equal(result.seller.identityStatus, "source-evidenced");
+  assert.equal(result.reviewSources[0].verification, "source-evidenced");
+  assert.equal(result.reviewSources[0].verified, true);
+});
