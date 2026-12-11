@@ -15,7 +15,7 @@ YAS Chat is a product-discovery, shopping-intelligence and messaging platform. I
 - Read-only product endpoints reject writes; invalid product IDs and invalid query values are rejected.
 - Step 4 adds restrictive browser security headers, safe static path decoding, real-path containment checks (including symlinks), bounded request targets and fail-closed health reporting.
 - Sponsored placements are labelled separately; ad inventory and billing are not connected.
-- User accounts, private saved products, messaging, real product partners, payments and affiliate integrations are not yet connected.
+- Step 5 adds a minimal account/session foundation: email registration, scrypt password hashes, random opaque sessions stored as SHA-256 hashes, HttpOnly SameSite cookies, CSRF-token protected logout, bounded JSON request bodies and per-IP authentication throttling.\n- Private saved products are not implemented yet; authentication does not create a saved-products API or expose any user write endpoint.
 
 ## Run locally
 
@@ -49,7 +49,7 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 2. Product data model, read-only catalogue API and Home Screen integration
 3. Product detail endpoint and accessible details panel
 4. Security baseline: safe request handling, static-file containment and browser security headers
-5. Account/session foundation and private persistent saved products
+5. Account/session foundation (implemented as a limited single-process development baseline); private persistent saved products (pending)
 6. Authorised product sources and verified offers
 7. Manufacturer, brand, marketplace and seller identity
 8. Attributed text-review ingestion
@@ -62,4 +62,4 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 
 ## Production status
 
-This is an early development build, not a production-ready service. Security headers and path checks reduce specific risks but do not guarantee malware-free operation or eliminate all vulnerabilities. No production database, identity provider, product partner, payment provider, affiliate network or ad network is connected. Runtime, Android browser, security and deployment tests must pass before launch.
+The account store is a local JSON file intended only for a single-process development baseline. It is not suitable for multi-instance deployment, high concurrency, or production personal-data storage; migrate to a transactional database and add email verification, password reset, account recovery, session management/revocation UI, and operational monitoring before launch.\n\nThis is an early development build, not a production-ready service. Security headers and path checks reduce specific risks but do not guarantee malware-free operation or eliminate all vulnerabilities. No production database, identity provider, product partner, payment provider, affiliate network or ad network is connected. Runtime, Android browser, security and deployment tests must pass before launch.
