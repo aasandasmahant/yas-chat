@@ -117,6 +117,9 @@ test("static responses include browser security headers", async () => {
     assert.equal(response.headers.get("x-frame-options"), "DENY");
     assert.match(response.headers.get("content-security-policy"), /object-src 'none'/);
     assert.match(response.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+    assert.match(response.headers.get("content-security-policy"), /script-src 'self'/);
+    assert.match(response.headers.get("content-security-policy"), /style-src 'self'/);
+    assert.doesNotMatch(response.headers.get("content-security-policy"), /unsafe-inline|unsafe-eval/);
     assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=(), payment=()");
   });
 });
@@ -144,5 +147,20 @@ test("static HTTP methods remain read-only", async () => {
   await withServer(async (base) => {
     const response = await fetch(base + "/", { method: "POST" });
     assert.equal(response.status, 405);
+  });
+});
+
+test("Home Screen loads same-origin external assets for strict CSP", async () => {
+  await withServer(async (base) => {
+    const page = await fetch(base + "/");
+    const html = await page.text();
+    assert.match(html, /href="\/styles\.css"/);
+    assert.match(html, /src="\/app\.js"/);
+    const css = await fetch(base + "/styles.css");
+    const js = await fetch(base + "/app.js");
+    assert.equal(css.status, 200);
+    assert.equal(js.status, 200);
+    assert.match(css.headers.get("content-type"), /text\/css/);
+    assert.match(js.headers.get("content-type"), /javascript/);
   });
 });
