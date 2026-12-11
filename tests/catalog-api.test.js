@@ -134,7 +134,7 @@ test("malformed percent encoding returns 400 without crashing the server", async
 test("encoded traversal cannot read files outside the public directory", async () => {
   await withServer(async (base, ctx) => {
     fs.writeFileSync(path.join(ctx.dir, "private.txt"), "must-not-leak");
-    const response = await fetch(base + "/%2e%2e/private.txt");
+    const response = await fetch(base + "/%2e%2e%2fprivate.txt");
     assert.notEqual(response.status, 200);
     assert.doesNotMatch(await response.text(), /must-not-leak/);
   });
