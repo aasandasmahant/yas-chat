@@ -68,3 +68,13 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 The account store is a local JSON file intended only for a single-process development baseline. It is not suitable for multi-instance deployment, high concurrency, or production personal-data storage; migrate to a transactional database and add email verification, password reset, account recovery, session management/revocation UI, and operational monitoring before launch.
 
 This is an early development build, not a production-ready service. Security headers and path checks reduce specific risks but do not guarantee malware-free operation or eliminate all vulnerabilities. No production database, identity provider, product partner, payment provider, affiliate network or ad network is connected. Runtime, Android browser, security and deployment tests must pass before launch.
+
+## Step 7 — private messaging foundation
+
+- Authenticated conversation list and creation by an existing YAS Chat account email.
+- Conversation membership is checked on every message read, send and read-receipt request; non-participants receive a not-found response.
+- Sender identity is always derived from the authenticated session, never from request data.
+- Messages are plain text, limited to 4,000 characters; JSON bodies are bounded, page size is limited, and per-account message/conversation creation throttles are applied.
+- Cookie-session writes require the session CSRF token. Private chat records are stored separately under `data/private/chat-store.json` with restrictive directory/file permissions and atomic replacement.
+- Unread counts and per-user read receipts are supported. The browser chat screen supports starting conversations, loading messages, sending and manual refresh.
+- This is a single-process JSON persistence foundation. It is not yet a multi-instance database, end-to-end encrypted messenger, WebSocket/live-delivery service, push-notification system, attachment service or moderation/reporting platform. Do not expose it as a production-scale real-time messaging service until those systems are designed and deployed.
