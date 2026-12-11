@@ -140,6 +140,8 @@ async function chatRequest(path,method="GET",payload){
  if(!response.ok)throw new Error(data.code||"CHAT_REQUEST_FAILED");return data;
 }
 function showChatView(show){
+ document.getElementById("languagePanel").hidden=true;
+ document.getElementById("accountPanel").hidden=false;
  document.getElementById("chatPanel").hidden=!show;
  document.getElementById("categories").hidden=show;
  document.querySelector(".feed-head").hidden=show;
