@@ -199,10 +199,11 @@ function createServer(options = {}) {
           };
           try {
             const stored = readCatalogue(dataFile);
+            const validation = searchCatalogue(stored, params);
+            if (validation.error) return sendJson(res, 400, { ok: false, code: validation.error });
             const remote = await providerRegistry.discover(params);
             const combined = [...new Map([...stored, ...remote].map(product => [product.id, product])).values()];
             const result = searchCatalogue(combined, params);
-            if (result.error) return sendJson(res, 400, { ok: false, code: result.error });
             return sendJson(res, 200, { ok: true, ...result, providers: providerRegistry.list().length });
           } catch {
             return sendJson(res, 503, { ok: false, code: "DISCOVERY_UNAVAILABLE" });
