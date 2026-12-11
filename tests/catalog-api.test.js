@@ -10,8 +10,7 @@ const { createServer } = require("../server");
 async function withServer(run, products = [], extra = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "yas-chat-"));
   const publicDir = path.join(dir, "public");
-  fs.mkdirSync(publicDir);
-  fs.writeFileSync(path.join(publicDir, "index.html"), "<h1>YAS Chat test</h1>");
+  fs.cpSync(path.join(__dirname, "..", "public"), publicDir, { recursive: true });
   const dataFile = path.join(dir, "products.json");
   fs.writeFileSync(dataFile, JSON.stringify({ version: 1, products }));
   const server = createServer({ dataFile, publicDir, ...extra });
