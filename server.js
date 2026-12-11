@@ -75,12 +75,12 @@ function createServer(options = {}) {
         }
       }
 
-      const productMatch = pathname.match(/^\\/api\\/products\\/([^/]+)$/);
+      const productMatch = pathname.match(/^\/api\/products\/([^/]+)$/);
       if (req.method === "GET" && productMatch) {
         let productId;
         try { productId = decodeURIComponent(productMatch[1]); }
         catch { return sendJson(res, 400, { ok: false, code: "INVALID_PRODUCT_ID" }); }
-        if (!productId || productId.length > 120 || /[\\u0000-\\u001f]/.test(productId)) {
+        if (!productId || productId.length > 120 || /[\u0000-\u001f]/.test(productId)) {
           return sendJson(res, 400, { ok: false, code: "INVALID_PRODUCT_ID" });
         }
         try {
@@ -133,9 +133,9 @@ function createServer(options = {}) {
       }
 
       let relative;
-      try { relative = decodeURIComponent(pathname).replace(/^\\/+/, ""); }
+      try { relative = decodeURIComponent(pathname).replace(/^\/+/, ""); }
       catch { return sendJson(res, 400, { ok: false, code: "INVALID_PATH_ENCODING" }); }
-      if (/[\\u0000-\\u001f]/.test(relative)) {
+      if (/[\u0000-\u001f]/.test(relative)) {
         return sendJson(res, 400, { ok: false, code: "INVALID_PATH" });
       }
       const filePath = path.resolve(publicDir, relative || "index.html");
