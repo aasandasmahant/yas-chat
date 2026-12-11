@@ -8,6 +8,7 @@ const { createAuthService } = require("./auth");
 const { createSavedProductsService } = require("./saved-products");
 const { createChatService } = require("./chat");
 const { createPreferencesService, SUPPORTED_LANGUAGES } = require("./preferences");
+const { evaluateRecommendation } = require("./product-recommendations");
 const { searchCatalogue, createProviderRegistry } = require("./product-discovery");
 
 const ROOT = __dirname;
