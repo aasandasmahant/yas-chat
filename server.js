@@ -18,7 +18,7 @@ function readCatalogue(dataFile) {
   try {
     parsed = JSON.parse(fs.readFileSync(dataFile, "utf8"));
   } catch (error) {
-    if (error.code === "ENOENT") return [];
+    if (error.code === "ENOENT") throw new Error("CATALOGUE_STORAGE_UNAVAILABLE");
     throw new Error("CATALOGUE_STORAGE_UNAVAILABLE");
   }
   if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.products)) {
