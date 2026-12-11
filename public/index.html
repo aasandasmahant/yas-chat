@@ -60,6 +60,12 @@
    <button class="auth-button secondary" id="logoutButton" type="button" hidden>Sign out</button>
    <p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p>
   </section>
+  <section class="chat-panel" id="chatPanel" hidden aria-label="Private messages">
+   <div class="chat-heading"><div><h2>Private Chat</h2><p>Messages are visible only to the two conversation participants.</p></div><button class="auth-button secondary" id="refreshChats" type="button">Refresh</button></div>
+   <form id="newChatForm" class="chat-new"><label>Start a conversation by account email <input id="chatRecipient" type="email" maxlength="254" required placeholder="person@example.com"></label><button class="auth-button" type="submit">Start chat</button></form>
+   <div class="chat-layout"><aside id="conversationList" class="conversation-list" aria-label="Conversations">Sign in to view conversations.</aside><section class="chat-thread"><div id="chatMessages" class="chat-messages" aria-live="polite">Choose a conversation.</div><form id="sendMessageForm" class="chat-compose"><label class="sr-only" for="chatMessage">Message</label><textarea id="chatMessage" maxlength="4000" rows="2" placeholder="Write a message…" required></textarea><button class="auth-button" type="submit">Send</button></form></section></div>
+   <p class="chat-note">Step 7 supports secure stored messaging and manual refresh. Live WebSocket delivery and push notifications are not enabled.</p>
+  </section>
   <nav class="categorybar" id="categories" aria-label="Product categories"></nav>
   <div class="feed-head"><div><h2 id="feedTitle">Recommended discovery</h2><p id="feedCount">Loading verified product catalogue…</p></div><span class="sort-label">Evidence-first</span></div>
   <section class="grid" id="feed" aria-label="Product feed"></section>
