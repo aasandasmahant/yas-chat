@@ -4,6 +4,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { URL } = require("node:url");
+const { createAuthService } = require("./auth");
 
 const ROOT = __dirname;
 const DEFAULT_DATA_FILE = path.join(ROOT, "data", "products.json");
@@ -12,6 +13,36 @@ const PORT = Number(process.env.PORT || 3000);
 const MAX_LIMIT = 50;
 const MAX_QUERY_LENGTH = 100;
 const MAX_REQUEST_TARGET = 2048;
+const MAX_AUTH_BODY = 16 * 1024;
+
+function readRequestBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    let tooLarge = false;
+    req.on("data", (chunk) => {
+      if (tooLarge) return;
+      body += chunk;
+      if (Buffer.byteLength(body) > MAX_AUTH_BODY) {
+        tooLarge = true;
+        body = "";
+      }
+    });
+    req.on("end", () => {
+      if (tooLarge) return reject(new Error("BODY_TOO_LARGE"));
+      try {
+        const parsed = body ? JSON.parse(body) : {};
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return reject(new Error("INVALID_JSON"));
+        resolve(parsed);
+      } catch { reject(new Error("INVALID_JSON")); }
+    });
+    req.on("error", reject);
+  });
+}
+
+function readSessionCookie(header) {
+  const pair = String(header || "").split(";").map((part) => part.trim()).find((part) => part.startsWith("yas_session="));
+  return pair ? pair.slice("yas_session=".length) : "";
+}
 
 function readCatalogue(dataFile) {
   let parsed;
@@ -57,6 +88,7 @@ function sendJson(res, status, body) {
 function createServer(options = {}) {
   const dataFile = options.dataFile || DEFAULT_DATA_FILE;
   const publicDir = path.resolve(options.publicDir || DEFAULT_PUBLIC_DIR);
+  const authService = createAuthService({ storeFile: options.authStoreFile });
 
   return http.createServer((req, res) => {
     try {
@@ -65,6 +97,37 @@ function createServer(options = {}) {
       }
       const requestUrl = new URL(req.url, "http://localhost");
       const pathname = requestUrl.pathname;
+
+      if (pathname.startsWith("/api/auth/")) {
+        const route = pathname.slice("/api/auth/".length);
+        const allowed = (route === "me" && req.method === "GET") ||
+          (["register", "login", "logout"].includes(route) && req.method === "POST");
+        if (!allowed) return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+        (async () => {
+          let input = {};
+          if (req.method === "POST") input = await readRequestBody(req);
+          const token = readSessionCookie(req.headers.cookie);
+          const result = await authService.handle(route, input, token, req.socket.remoteAddress || "unknown");
+          const headers = { ...securityHeaders(), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+          if (result.cookie) {
+            const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+            headers["Set-Cookie"] = "yas_session=" + result.cookie + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800" + secure;
+          } else if (route === "logout" && result.status === 200) {
+            const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+            headers["Set-Cookie"] = "yas_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0" + secure;
+          }
+          res.writeHead(result.status, headers);
+          const body = { ...result.body };
+          delete body.csrfHash;
+          res.end(JSON.stringify(body));
+        })().catch((error) => {
+          if (!res.headersSent && !res.destroyed) {
+            const status = error.message === "INVALID_JSON" ? 400 : error.message === "BODY_TOO_LARGE" ? 413 : 503;
+            sendJson(res, status, { ok: false, code: error.message === "INVALID_JSON" ? "INVALID_JSON" : error.message === "BODY_TOO_LARGE" ? "REQUEST_BODY_TOO_LARGE" : "AUTH_SERVICE_UNAVAILABLE" });
+          }
+        });
+        return;
+      }
 
       if (req.method === "GET" && pathname === "/api/health") {
         try {
