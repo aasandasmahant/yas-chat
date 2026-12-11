@@ -1,6 +1,8 @@
 "use strict";
 
-const net = require("node:net");
+const { safeHttpsUrl } = require("./safe-https-url");
+const { normalizeIdentity } = require("./product-identity");
+const { normalizeAttributedReviews } = require("./product-reviews");
 
 const LIMITS = Object.freeze({
   id: 120,
@@ -26,24 +28,6 @@ function cleanText(value, maxLength) {
   return value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, maxLength);
 }
 
-function safeHttpsUrl(value) {
-  if (typeof value !== "string" || value.length > 2048) return undefined;
-  try {
-    const parsed = new URL(value);
-    const hostname = parsed.hostname.toLowerCase().replace(/\.$/, "");
-    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return undefined;
-    if (!hostname || net.isIP(hostname)) return undefined;
-    if (hostname === "localhost" || hostname.endsWith(".localhost") ||
-        hostname.endsWith(".local") || hostname.endsWith(".internal") ||
-        hostname.endsWith(".test") || hostname.endsWith(".invalid") ||
-        hostname === "example" || hostname.endsWith(".example") ||
-        ["example.com", "example.net", "example.org"].some((domain) =>
-          hostname === domain || hostname.endsWith("." + domain))) return undefined;
-    return parsed.toString();
-  } catch {
-    return undefined;
-  }
-}
 
 function normalizeReviewSources(value) {
   if (!Array.isArray(value)) return [];
@@ -118,7 +102,8 @@ function normalizeAuthorizedProduct(input, source) {
     ...(imageUrl ? { imageUrl } : {}),
     ...(Number.isFinite(originalPrice) && originalPrice > price ? { originalPrice } : {}),
     ...(Number.isFinite(timestamp) ? { updatedAt: new Date(timestamp).toISOString() } : {}),
-    reviewSources: normalizeReviewSources(input.reviewSources)
+    ...normalizeIdentity(input, source),
+    reviewSources: normalizeAttributedReviews(input.reviewSources, source)
   };
 }
 

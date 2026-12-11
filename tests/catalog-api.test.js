@@ -88,7 +88,10 @@ test("product detail endpoint returns a stored verified record", async () => {
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.ok, true);
-    assert.deepEqual(body.product, record);
+    assert.equal(body.product.id, record.id);
+    assert.equal(body.product.title, record.title);
+    assert.equal(body.product.recommendation.status, "insufficient-evidence");
+    assert.equal(body.product.recommendation.score, null);
   }, [record]);
 });
 
