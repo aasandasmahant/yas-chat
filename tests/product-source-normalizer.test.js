@@ -11,7 +11,7 @@ const {
 const source = {
   id: "partner-one",
   name: "Authorised Partner",
-  url: "https://partner.example.net",
+  url: "https://partner.co.uk",
   authorized: true
 };
 
@@ -22,8 +22,8 @@ test("normalizes a valid authorised product into the YAS catalogue contract", ()
     category: "Electronics",
     price: "1299.50",
     currency: "inr",
-    buyUrl: "https://shop.example.net/item/100",
-    imageUrl: "https://cdn.example.net/item/100.webp",
+    buyUrl: "https://shop.co.uk/item/100",
+    imageUrl: "https://cdn.co.uk/item/100.webp",
     originalPrice: 1499,
     updatedAt: "2026-12-10T10:00:00.000Z"
   }, source);
@@ -58,14 +58,14 @@ test("rejects unsafe and placeholder purchase or image URLs", () => {
   }, source);
   assert.equal("buyUrl" in result, false);
   assert.equal("imageUrl" in result, false);
-  assert.equal(safeHttpsUrl("http://shop.example.net/item"), undefined);
-  assert.equal(safeHttpsUrl("https://user:pass@shop.example.net/item"), undefined);
+  assert.equal(safeHttpsUrl("http://shop.co.uk/item"), undefined);
+  assert.equal(safeHttpsUrl("https://user:pass@shop.co.uk/item"), undefined);
   assert.equal(safeHttpsUrl("https://127.0.0.1/private"), undefined);
 });
 
 test("review metadata is bounded and unverified sources stay unverified", () => {
   const items = normalizeReviewSources([
-    { platform: "Store", url: "https://reviews.example.net/item", rating: 4.5, reviewCount: 20, verified: true },
+    { platform: "Store", url: "https://reviews.co.uk/item", rating: 4.5, reviewCount: 20, verified: true },
     { platform: "Unknown", url: "javascript:alert(1)", rating: 9, reviewCount: -1, verified: true },
     null
   ]);
@@ -81,6 +81,6 @@ test("review metadata is bounded and unverified sources stay unverified", () => 
 test("requires a valid authorised provider identity and HTTPS source URL", () => {
   assert.equal(normalizeAuthorizedProduct(
     { id: "1", title: "Item", category: "Home", price: 10, currency: "INR" },
-    { ...source, url: "http://partner.example.net" }
+    { ...source, url: "http://partner.co.uk" }
   ), null);
 });
