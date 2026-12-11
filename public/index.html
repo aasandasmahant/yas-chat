@@ -49,6 +49,17 @@
  </aside>
  <main>
   <section class="welcome"><div class="eyebrow">GLOBAL PRODUCT DISCOVERY</div><h1>Discover better. Decide smarter.</h1><p>Explore products and compare information from authorised sources. Unverified details are never presented as facts.</p></section>
+
+  <section class="account-panel" id="accountPanel" aria-label="Account">
+   <div class="account-copy"><strong id="accountHeading">Your YAS Chat account</strong><p id="accountStatus">Sign in to keep your saved products private across sessions.</p></div>
+   <form id="authForm" class="auth-form">
+    <label>Email <input id="authEmail" type="email" autocomplete="email" maxlength="254" required></label>
+    <label>Password <input id="authPassword" type="password" autocomplete="current-password" minlength="12" maxlength="256" required></label>
+    <div class="auth-actions"><button class="auth-button" type="submit" id="authSubmit">Sign in</button><button class="auth-switch" type="button" id="authMode">Create account</button></div>
+   </form>
+   <button class="auth-button secondary" id="logoutButton" type="button" hidden>Sign out</button>
+   <p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p>
+  </section>
   <nav class="categorybar" id="categories" aria-label="Product categories"></nav>
   <div class="feed-head"><div><h2 id="feedTitle">Recommended discovery</h2><p id="feedCount">Loading verified product catalogue…</p></div><span class="sort-label">Evidence-first</span></div>
   <section class="grid" id="feed" aria-label="Product feed"></section>
