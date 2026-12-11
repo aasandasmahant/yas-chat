@@ -5,7 +5,8 @@ let products=[];
 let catalogLoading=true;
 let catalogError=false;
 let activeCategory="For You",query="",saved=new Set(),liked=new Set();
-let authenticatedUser=null,csrfToken=null,authMode="login",savedView=false,savedLoading=false;\nlet appPreferences={language:"en",theme:"system",compactMode:false};
+let authenticatedUser=null,csrfToken=null,authMode="login",savedView=false,savedLoading=false;
+let appPreferences={language:"en",theme:"system",compactMode:false};
 
 const feed=document.getElementById("feed"),toast=document.getElementById("toast");
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.classList.remove("show"),2300)}
@@ -52,7 +53,8 @@ document.getElementById("preferencesForm").addEventListener("submit",async e=>{
  }catch(error){document.getElementById("preferencesStatus").textContent=error.message}
  finally{button.disabled=false}
 });
-\nfunction authFeedback(message){document.getElementById("authFeedback").textContent=message}
+
+function authFeedback(message){document.getElementById("authFeedback").textContent=message}
 function updateAccountUI(){
  const heading=document.getElementById("accountHeading"),status=document.getElementById("accountStatus"),form=document.getElementById("authForm"),logout=document.getElementById("logoutButton");
  if(authenticatedUser){heading.textContent="Signed in";status.textContent="Account: "+authenticatedUser.email+" · Saved products are private to this account.";form.hidden=true;logout.hidden=false;document.getElementById("authMode").hidden=true}
