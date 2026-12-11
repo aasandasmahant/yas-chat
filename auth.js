@@ -184,13 +184,13 @@ function createAuthService(options = {}) {
     return { status: 404, body: { ok: false, code: "AUTH_ROUTE_NOT_FOUND" } };
   }
 
-  function verifyCsrf(auth, token) {
+  async function findUserByEmail(email) {\n    const normalized = String(email || "").trim().toLowerCase();\n    if (!normalized || normalized.length > EMAIL_MAX) return null;\n    const store = await readStore();\n    const user = store.users.find((item) => item.email === normalized);\n    return user ? { id: user.id, email: user.email } : null;\n  }\n\n  function verifyCsrf(auth, token) {
     if (!auth || typeof token !== "string" || token.length > 128) return false;
     const supplied = crypto.createHash("sha256").update(token).digest("hex");
     return safeEqual(supplied, auth.csrfHash);
   }
 
-  return { handle, authenticate, verifyCsrf, storeFile };
+  return { handle, authenticate, verifyCsrf, findUserByEmail, storeFile };
 }
 
 module.exports = { createAuthService, SESSION_TTL_MS, PASSWORD_MIN };
