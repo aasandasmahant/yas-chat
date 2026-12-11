@@ -74,6 +74,8 @@ function readCatalogue(dataFile) {
   );
 }
 
+function withProductEvidence(product) { return { ...product, recommendation: evaluateRecommendation(product) }; }
+
 function securityHeaders() {
   return {
     "X-Content-Type-Options": "nosniff",
@@ -291,6 +293,7 @@ function createServer(options = {}) {
             const remote = await providerRegistry.discover(params);
             const combined = [...new Map([...stored, ...remote].map(product => [product.id, product])).values()];
             const result = searchCatalogue(combined, params);
+            result.products = result.products.map(withProductEvidence);
             return sendJson(res, 200, { ok: true, ...result, providers: providerRegistry.list().length });
           } catch {
             return sendJson(res, 503, { ok: false, code: "DISCOVERY_UNAVAILABLE" });
@@ -319,7 +322,7 @@ function createServer(options = {}) {
         try {
           const product = readCatalogue(dataFile).find((item) => item.id === productId);
           if (!product) return sendJson(res, 404, { ok: false, code: "PRODUCT_NOT_FOUND" });
-          return sendJson(res, 200, { ok: true, product });
+          return sendJson(res, 200, { ok: true, product: withProductEvidence(product) });
         } catch {
           return sendJson(res, 503, { ok: false, code: "CATALOGUE_UNAVAILABLE" });
         }
@@ -347,7 +350,7 @@ function createServer(options = {}) {
             (!needle || [p.title, p.brand, p.category, p.description]
               .filter(Boolean).join(" ").toLocaleLowerCase().includes(needle))
           );
-          const products = filtered.slice(offset, offset + limit);
+          const products = filtered.slice(offset, offset + limit).map(withProductEvidence);
           return sendJson(res, 200, {
             ok: true,
             products,
