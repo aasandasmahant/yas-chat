@@ -369,7 +369,7 @@ test("discovery endpoint filters stored products and returns bounded pagination"
 
 test("discovery endpoint rejects invalid price ranges, sort and pagination", async () => {
   await withServer(async base=>{
-    for(const query of ["minPrice=-1","minPrice=20&maxPrice=10","sort=random","offset=1000001"]){
+    for(const query of ["minPrice=-1","minPrice=20&maxPrice=10","currency=RUP","sort=random","offset=1000001"]){
       const response=await fetch(base+"/api/discover/products?"+query);
       assert.equal(response.status,400,query);
       assert.equal((await response.json()).code,"INVALID_DISCOVERY_QUERY");
@@ -410,4 +410,16 @@ test("provider registry ignores unsafe or incomplete server configuration", asyn
     const body=await (await fetch(base+"/api/discover/providers")).json();
     assert.deepEqual(body.providers,[]);
   },[],{productProviders:providers});
+});
+
+test("provider adapter timeout fails soft and signals cancellation", async () => {
+  let aborted = false;
+  const providers=[{id:"slow",name:"Slow Provider",url:"https://slow.co.uk",authorized:true,
+    fetchProducts:({signal})=>new Promise(resolve=>{signal.addEventListener("abort",()=>{aborted=true;resolve([]);},{once:true});})}];
+  await withServer(async base=>{
+    const response=await fetch(base+"/api/discover/products");
+    assert.equal(response.status,200);
+    assert.deepEqual((await response.json()).products,[]);
+    assert.equal(aborted,true);
+  },[],{productProviders:providers,providerTimeoutMs:250,providerCacheTtlMs:0});
 });
