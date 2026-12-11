@@ -21,6 +21,13 @@ function createAuthService(options = {}) {
   const storeFile = options.storeFile || path.join(__dirname, "data", "private", "auth-store.json");
   const now = options.now || (() => Date.now());
   let writeQueue = Promise.resolve();
+  let mutationQueue = Promise.resolve();
+
+  function serializeMutation(task) {
+    const operation = mutationQueue.then(task);
+    mutationQueue = operation.catch(() => {});
+    return operation;
+  }
   const attempts = new Map();
 
   async function readStore() {
@@ -131,16 +138,16 @@ function createAuthService(options = {}) {
     if ((action === "register" || action === "login") && !checkRate(action + ":" + rateKey)) {
       return { status: 429, body: { ok: false, code: "AUTH_RATE_LIMITED" } };
     }
-    if (action === "register") return register(input.email, input.password);
-    if (action === "login") return login(input.email, input.password);
+    if (action === "register") return serializeMutation(() => register(input.email, input.password));
+    if (action === "login") return serializeMutation(() => login(input.email, input.password));
     if (action === "me") {
       const auth = await authenticate(token);
       return auth ? { status: 200, body: { ok: true, user: auth.user, csrfHash: auth.csrfHash } } : { status: 401, body: { ok: false, code: "AUTHENTICATION_REQUIRED" } };
     }
-    if (action === "logout") {
+    if (action === "logout") return serializeMutation(async () => {
       const auth = await authenticate(token);
       return logout(auth, input.csrfToken);
-    }
+    });
     return { status: 404, body: { ok: false, code: "AUTH_ROUTE_NOT_FOUND" } };
   }
 
