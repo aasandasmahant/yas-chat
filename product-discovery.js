@@ -16,7 +16,7 @@ function searchCatalogue(products, params = {}) {
   const limit=params.limit===undefined?20:Number(params.limit), offset=params.offset===undefined?0:Number(params.offset);
   const sort=params.sort||"relevance";
   let validCurrency = true;
-  if(currency){try{validCurrency=new Intl.NumberFormat("en",{style:"currency",currency}).resolvedOptions().currency===currency;}catch{validCurrency=false;}}
+  if(currency){try{validCurrency=/^[A-Z]{3}$/.test(currency)&&Intl.supportedValuesOf("currency").includes(currency);}catch{validCurrency=false;}}
   if(rawQ.length>MAX_QUERY_LENGTH||rawCategory.length>60||rawSource.length>64||!validCurrency||
     (currency&&!/^[A-Z]{3}$/.test(currency))||(minPrice!==null&&(!Number.isFinite(minPrice)||minPrice<0))||
     (maxPrice!==null&&(!Number.isFinite(maxPrice)||maxPrice<0))||(minPrice!==null&&maxPrice!==null&&minPrice>maxPrice)||
