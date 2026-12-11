@@ -15,7 +15,8 @@ YAS Chat is a product-discovery, shopping-intelligence and messaging platform. I
 - Read-only product endpoints reject writes; invalid product IDs and invalid query values are rejected.
 - Step 4 adds restrictive browser security headers, safe static path decoding, real-path containment checks (including symlinks), bounded request targets and fail-closed health reporting.
 - Sponsored placements are labelled separately; ad inventory and billing are not connected.
-- Step 5 adds a minimal account/session foundation: email registration, scrypt password hashes, random opaque sessions stored as SHA-256 hashes, HttpOnly SameSite cookies, CSRF-token protected logout, bounded JSON request bodies and per-IP authentication throttling.
+- Step 5 adds a minimal account/session foundation: email registration, scrypt password hashes, random opaque sessions stored as SHA-256 hashes, HttpOnly SameSite cookies, CSRF-token protected writes/logout, bounded JSON request bodies and per-IP authentication throttling.
+- Step 5D adds `POST /api/auth/csrf` to rotate and return a fresh CSRF token for an existing authenticated session after a page reload; old CSRF tokens are invalidated.
 - Step 5B adds authenticated private saved-product endpoints: list, save, duplicate-safe save and remove. Each record is scoped to the authenticated user; only catalogue product IDs are accepted, and cookie-authenticated writes require the session CSRF token.
 - Saved-product persistence uses a private local JSON file for single-process development only; it is not production database storage.
 
