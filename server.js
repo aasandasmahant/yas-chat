@@ -18,16 +18,22 @@ const MAX_AUTH_BODY = 16 * 1024;
 function readRequestBody(req) {
   return new Promise((resolve, reject) => {
     let body = "";
+    let tooLarge = false;
     req.on("data", (chunk) => {
+      if (tooLarge) return;
       body += chunk;
       if (Buffer.byteLength(body) > MAX_AUTH_BODY) {
-        reject(new Error("BODY_TOO_LARGE"));
-        req.destroy();
+        tooLarge = true;
+        body = "";
       }
     });
     req.on("end", () => {
-      try { resolve(body ? JSON.parse(body) : {}); }
-      catch { reject(new Error("INVALID_JSON")); }
+      if (tooLarge) return reject(new Error("BODY_TOO_LARGE"));
+      try {
+        const parsed = body ? JSON.parse(body) : {};
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return reject(new Error("INVALID_JSON"));
+        resolve(parsed);
+      } catch { reject(new Error("INVALID_JSON")); }
     });
     req.on("error", reject);
   });
