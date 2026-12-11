@@ -16,9 +16,10 @@ YAS Chat is a product-discovery, shopping-intelligence and messaging platform. I
 - Step 4 adds restrictive browser security headers, safe static path decoding, real-path containment checks (including symlinks), bounded request targets and fail-closed health reporting.
 - Sponsored placements are labelled separately; ad inventory and billing are not connected.
 - Step 5 adds a minimal account/session foundation: email registration, scrypt password hashes, random opaque sessions stored as SHA-256 hashes, HttpOnly SameSite cookies, CSRF-token protected logout, bounded JSON request bodies and per-IP authentication throttling.
-- Private saved products are not implemented yet; authentication does not create a saved-products API or expose any user write endpoint.
+- Step 5B adds authenticated private saved-product endpoints: list, save, duplicate-safe save and remove. Each record is scoped to the authenticated user; only catalogue product IDs are accepted, and cookie-authenticated writes require the session CSRF token.
+- Saved-product persistence uses a private local JSON file for single-process development only; it is not production database storage.
 
-- Step 5B adds authenticated private saved-product endpoints: list, save, duplicate-safe save and remove. Each record is scoped to the authenticated user, only catalogue product IDs are accepted, and cookie-authenticated writes require the session CSRF token.\n- Saved-product persistence currently uses a private local JSON file for single-process development only; it is not production database storage.\n\n## Run locally
+## Run locally
 
 Requires Node.js 20 or later.
 
@@ -50,7 +51,7 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 2. Product data model, read-only catalogue API and Home Screen integration
 3. Product detail endpoint and accessible details panel
 4. Security baseline: safe request handling, static-file containment and browser security headers
-5. Account/session foundation (implemented as a limited single-process development baseline); private persistent saved products (pending)
+5. Account/session foundation and private saved-product API (limited single-process development baseline; UI integration and production storage remain pending)
 6. Authorised product sources and verified offers
 7. Manufacturer, brand, marketplace and seller identity
 8. Attributed text-review ingestion
