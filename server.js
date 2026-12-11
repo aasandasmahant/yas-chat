@@ -53,6 +53,23 @@ function createServer(options = {}) {
       return sendJson(res, 200, { ok: true, service: "yas-chat", catalogue: "read-only", productCount: safeCount(dataFile) });
     }
 
+    const productMatch = pathname.match(/^\/api\/products\/([^/]+)$/);
+    if (req.method === "GET" && productMatch) {
+      let productId;
+      try { productId = decodeURIComponent(productMatch[1]); }
+      catch { return sendJson(res, 400, { ok: false, code: "INVALID_PRODUCT_ID" }); }
+      if (!productId || productId.length > 120 || /[\u0000-\u001f]/.test(productId)) {
+        return sendJson(res, 400, { ok: false, code: "INVALID_PRODUCT_ID" });
+      }
+      try {
+        const product = readCatalogue(dataFile).find((item) => item.id === productId);
+        if (!product) return sendJson(res, 404, { ok: false, code: "PRODUCT_NOT_FOUND" });
+        return sendJson(res, 200, { ok: true, product });
+      } catch {
+        return sendJson(res, 503, { ok: false, code: "CATALOGUE_UNAVAILABLE" });
+      }
+    }
+
     if (req.method === "GET" && pathname === "/api/products") {
       const q = (requestUrl.searchParams.get("q") || "").trim();
       const category = (requestUrl.searchParams.get("category") || "").trim();

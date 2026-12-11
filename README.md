@@ -8,6 +8,8 @@ YAS Chat is a product-discovery, shopping-intelligence and messaging platform. I
 
 - Responsive product-discovery Home Screen with category navigation, search, menu and mobile navigation.
 - The Home Screen now loads product records from the read-only `GET /api/products` endpoint.
+- Product cards open an accessible details panel backed by `GET /api/products/:id`; unknown IDs return 404 and invalid IDs are rejected.
+- Purchase links are displayed only when the catalogue supplies a valid HTTP(S) URL, opened with `noopener noreferrer`.
 - The public catalogue starts empty. No sample products, invented prices, sellers, ratings, reviews or purchase links are presented as real.
 - Catalogue query supports text search, category filtering and bounded pagination.
 - `GET /api/health` reports service and catalogue status.
@@ -38,18 +40,18 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 
 1. Home Screen and navigation
 2. Product data model, read-only catalogue API and Home Screen integration
-3. Product detail, saved items and interaction persistence
-4. Authorised product sources and verified offers
-5. Manufacturer, brand, marketplace and seller identity
-6. Attributed text-review ingestion
-7. Evidence-based recommendation engine
-8. Affiliate tracking and proposed 30% user share of actually received and approved platform commission, subject to partner terms
-9. Sponsored ads and ad administration
-10. Secure accounts and private/group chat
-11. Owner Admin, roles, permissions and audit security
-12. Privacy Policy, Terms, About and commission policy
-13. Integration, security, performance and automated tests
-14. Production deployment, monitoring and phased launch
+3. Product detail endpoint and accessible details panel
+4. Persistent saved products and interaction storage
+5. Authorised product sources and verified offers
+6. Manufacturer, brand, marketplace and seller identity
+7. Attributed text-review ingestion
+8. Evidence-based recommendation engine
+9. Affiliate tracking and proposed 30% user share of actually received and approved platform commission, subject to partner terms
+10. Sponsored ads and ad administration
+11. Secure accounts and private/group chat
+12. Owner Admin, roles, permissions and audit security
+13. Privacy Policy, Terms, About and commission policy
+14. Integration, security, performance, deployment and phased launch
 
 ## Production status
 
