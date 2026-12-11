@@ -7,15 +7,15 @@ YAS Chat is a product-discovery, shopping-intelligence and messaging platform. I
 ## Current implementation
 
 - Responsive product-discovery Home Screen with category navigation, search, menu and mobile navigation.
-- The Home Screen now loads product records from the read-only `GET /api/products` endpoint.
-- Product cards open an accessible details panel backed by `GET /api/products/:id`; unknown IDs return 404 and invalid IDs are rejected.
+- The Home Screen loads product records from the read-only `GET /api/products` endpoint.
+- Product cards open an accessible details panel backed by `GET /api/products/:id`.
 - Purchase links are displayed only when the catalogue supplies a valid HTTP(S) URL, opened with `noopener noreferrer`.
 - The public catalogue starts empty. No sample products, invented prices, sellers, ratings, reviews or purchase links are presented as real.
 - Catalogue query supports text search, category filtering and bounded pagination.
-- `GET /api/health` reports service and catalogue status.
-- The catalogue API is read-only; no unauthenticated product-writing endpoint is exposed.
-- Sponsored placements are labelled separately and do not affect recommendation outcomes. Ad inventory and billing are not connected.
-- Like, save, comments, accounts and chat are not yet backed by user identity or a persistent user database.
+- Read-only product endpoints reject writes; invalid product IDs and invalid query values are rejected.
+- Step 4 adds restrictive browser security headers, safe static path decoding, real-path containment checks (including symlinks), bounded request targets and fail-closed health reporting.
+- Sponsored placements are labelled separately; ad inventory and billing are not connected.
+- User accounts, private saved products, messaging, real product partners, payments and affiliate integrations are not yet connected.
 
 ## Run locally
 
@@ -27,6 +27,13 @@ npm start
 ```
 
 Open `http://localhost:3000`.
+
+## API and configuration policy
+
+- No API keys, passwords, access tokens or private credentials belong in source code or Git history.
+- Future external integrations must read credentials from deployment environment variables or a managed secret store; missing credentials must disable the integration safely.
+- Do not commit `.env` files. Use placeholders only in documentation and keep real values on the server.
+- Never expose administrative or write endpoints without authentication, authorization, CSRF protection where cookie sessions are used, rate limiting and audit logging.
 
 ## Catalogue data contract
 
@@ -41,18 +48,18 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 1. Home Screen and navigation
 2. Product data model, read-only catalogue API and Home Screen integration
 3. Product detail endpoint and accessible details panel
-4. Persistent saved products and interaction storage
-5. Authorised product sources and verified offers
-6. Manufacturer, brand, marketplace and seller identity
-7. Attributed text-review ingestion
-8. Evidence-based recommendation engine
-9. Affiliate tracking and proposed 30% user share of actually received and approved platform commission, subject to partner terms
-10. Sponsored ads and ad administration
-11. Secure accounts and private/group chat
-12. Owner Admin, roles, permissions and audit security
+4. Security baseline: safe request handling, static-file containment and browser security headers
+5. Account/session foundation and private persistent saved products
+6. Authorised product sources and verified offers
+7. Manufacturer, brand, marketplace and seller identity
+8. Attributed text-review ingestion
+9. Evidence-based recommendation engine
+10. Affiliate tracking and proposed 30% user share of actually received and approved platform commission, subject to partner terms
+11. Sponsored ads and ad administration
+12. Secure accounts, private/group chat, Owner Admin, roles and audit controls
 13. Privacy Policy, Terms, About and commission policy
 14. Integration, security, performance, deployment and phased launch
 
 ## Production status
 
-This is an early development build, not a production-ready service. No real product partner, payment provider, affiliate network, ad network, authentication provider or production database is connected. Runtime, Android browser, security and deployment tests must pass before launch.
+This is an early development build, not a production-ready service. Security headers and path checks reduce specific risks but do not guarantee malware-free operation or eliminate all vulnerabilities. No production database, identity provider, product partner, payment provider, affiliate network or ad network is connected. Runtime, Android browser, security and deployment tests must pass before launch.

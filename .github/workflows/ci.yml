@@ -2,9 +2,12 @@ name: YAS Chat CI
 
 on:
   push:
-    branches: [main, step-2-product-catalog-api]
+    branches: [main, step-2-product-catalog-api, step-4-security-hardening]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -15,4 +18,20 @@ jobs:
         with:
           node-version: 22
       - run: node --check server.js
+      - run: node --check public/app.js
       - run: npm test
+
+  chrome-smoke:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+      - name: Verify the Home Screen in headless Google Chrome
+        run: bash scripts/chrome-smoke.sh
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
