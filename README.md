@@ -93,3 +93,12 @@ This is an early development build, not a production-ready service. Security hea
 - The eight-language interface dictionary currently covers core navigation and common labels, not every sentence or all future screens. New UI strings must be added to the dictionaries before claiming complete localization.
 - Theme and compact-layout options are presentation preferences; they do not alter product ranking, sponsored placement, account permissions or privacy controls.
 
+
+
+## Steps 9–11 — product identity, attributed reviews and evidence-based recommendations
+
+- Step 9 adds bounded manufacturer, brand, marketplace and seller identity fields. Identity values remain labelled `source-supplied` unless an explicitly authorised adapter provides a safe evidence URL and an explicit verification flag; this is source evidence, not a legal guarantee.
+- Step 10 normalizes review-source attribution, safe HTTPS URLs, bounded summaries, optional ratings/counts and valid publication dates. Unattributed or untrusted review data stays unverified; no external review scraping or translation is enabled.
+- Step 11 calculates an evidence summary only from source-evidenced review records. It requires at least two distinct platforms and 20 attributed reviews before producing a positive, mixed or negative evidence label. Otherwise it returns Insufficient evidence. Scores are not guarantees and do not constitute personalised advice.
+- Product list, discovery and detail responses expose the evidence summary; the details panel shows available maker/marketplace/seller fields. Missing identity fields remain omitted.
+- These steps do not connect live manufacturer registries, marketplace feeds, review providers, affiliate networks, payments or advertising. Provider credentials and independently audited evidence are still required.
