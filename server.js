@@ -97,7 +97,7 @@ function createServer(options = {}) {
   const dataFile = options.dataFile || DEFAULT_DATA_FILE;
   const publicDir = path.resolve(options.publicDir || DEFAULT_PUBLIC_DIR);
   const authService = createAuthService({ storeFile: options.authStoreFile });
-  const savedProducts = createSavedProductsService({ storeFile: options.savedProductsStoreFile });\n  const chat = createChatService({ storeFile: options.chatStoreFile });\n  const chatSendAttempts = new Map();
+  const savedProducts = createSavedProductsService({ storeFile: options.savedProductsStoreFile });\n  const chat = createChatService({ storeFile: options.chatStoreFile });\n  const chatSendAttempts = new Map();\n  const chatCreateAttempts = new Map();
   const providerRegistry = options.providerRegistry || createProviderRegistry({
     providers: options.productProviders || [],
     timeoutMs: options.providerTimeoutMs,
@@ -216,7 +216,7 @@ function createServer(options = {}) {
             const now = Date.now(), key = auth.user.id, cutoff = now - 60_000;
             const recent = (chatSendAttempts.get(key) || []).filter(time => time > cutoff);
             if (recent.length >= 30) return sendJson(res, 429, { ok: false, code: "CHAT_RATE_LIMITED" });
-            recent.push(now); chatSendAttempts.set(key, recent);
+            recent.push(now); chatSendAttempts.set(key, recent);\n            if (chatSendAttempts.size > 5000) for (const [entry, times] of chatSendAttempts) { if (!times.some(time => time > cutoff)) chatSendAttempts.delete(entry); if (chatSendAttempts.size <= 4500) break; }
             const result = await chat.send(auth.user.id, conversationId, input.text);
             return sendJson(res, result.status, result.message ? { ok: true, message: result.message } : { ok: false, code: result.code });
           }
