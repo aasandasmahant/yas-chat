@@ -14,7 +14,6 @@ const MAX_LIMIT = 50;
 const MAX_QUERY_LENGTH = 100;
 const MAX_REQUEST_TARGET = 2048;
 const MAX_AUTH_BODY = 16 * 1024;
-const authService = createAuthService();
 
 function readRequestBody(req) {
   return new Promise((resolve, reject) => {
@@ -83,6 +82,7 @@ function sendJson(res, status, body) {
 function createServer(options = {}) {
   const dataFile = options.dataFile || DEFAULT_DATA_FILE;
   const publicDir = path.resolve(options.publicDir || DEFAULT_PUBLIC_DIR);
+  const authService = createAuthService({ storeFile: options.authStoreFile });
 
   return http.createServer((req, res) => {
     try {
