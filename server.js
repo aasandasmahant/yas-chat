@@ -185,27 +185,30 @@ function createServer(options = {}) {
       }
 
       if (req.method === "GET" && pathname === "/api/discover/products") {
-        const params = {
-          q: requestUrl.searchParams.get("q") || "",
-          category: requestUrl.searchParams.get("category") || "",
-          source: requestUrl.searchParams.get("source") || "",
-          currency: requestUrl.searchParams.get("currency") || "",
-          minPrice: requestUrl.searchParams.has("minPrice") ? requestUrl.searchParams.get("minPrice") : undefined,
-          maxPrice: requestUrl.searchParams.has("maxPrice") ? requestUrl.searchParams.get("maxPrice") : undefined,
-          sort: requestUrl.searchParams.get("sort") || "relevance",
-          limit: requestUrl.searchParams.get("limit") || "20",
-          offset: requestUrl.searchParams.get("offset") || "0"
-        };
-        try {
-          const stored = readCatalogue(dataFile);
-          const remote = await providerRegistry.discover(params);
-          const combined = [...new Map([...stored, ...remote].map(product => [product.id, product])).values()];
-          const result = searchCatalogue(combined, params);
-          if (result.error) return sendJson(res, 400, { ok: false, code: result.error });
-          return sendJson(res, 200, { ok: true, ...result, providers: providerRegistry.list().length });
-        } catch {
-          return sendJson(res, 503, { ok: false, code: "DISCOVERY_UNAVAILABLE" });
-        }
+        (async () => {
+          const params = {
+            q: requestUrl.searchParams.get("q") || "",
+            category: requestUrl.searchParams.get("category") || "",
+            source: requestUrl.searchParams.get("source") || "",
+            currency: requestUrl.searchParams.get("currency") || "",
+            minPrice: requestUrl.searchParams.has("minPrice") ? requestUrl.searchParams.get("minPrice") : undefined,
+            maxPrice: requestUrl.searchParams.has("maxPrice") ? requestUrl.searchParams.get("maxPrice") : undefined,
+            sort: requestUrl.searchParams.get("sort") || "relevance",
+            limit: requestUrl.searchParams.get("limit") || "20",
+            offset: requestUrl.searchParams.get("offset") || "0"
+          };
+          try {
+            const stored = readCatalogue(dataFile);
+            const remote = await providerRegistry.discover(params);
+            const combined = [...new Map([...stored, ...remote].map(product => [product.id, product])).values()];
+            const result = searchCatalogue(combined, params);
+            if (result.error) return sendJson(res, 400, { ok: false, code: result.error });
+            return sendJson(res, 200, { ok: true, ...result, providers: providerRegistry.list().length });
+          } catch {
+            return sendJson(res, 503, { ok: false, code: "DISCOVERY_UNAVAILABLE" });
+          }
+        })();
+        return;
       }
 
       if (req.method === "GET" && pathname === "/api/health") {
