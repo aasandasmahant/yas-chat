@@ -9,7 +9,7 @@ function normalizeAttributedReviews(value,source={}){
   const rating=item.rating===undefined||item.rating===null||item.rating===""?NaN:Number(item.rating);
   const reviewCount=item.reviewCount===undefined||item.reviewCount===null||item.reviewCount===""?NaN:Number(item.reviewCount);
   const summary=clean(item.summary,700);
-  return [{...(platform?{platform}:{}),...(url?{url}:{}),...(Number.isFinite(time)?{publishedAt:new Date(time).toISOString()}:{}),...(Number.isFinite(rating)&&rating>=0&&rating<=5?{rating}:{}),...(Number.isSafeInteger(reviewCount)&&reviewCount>=0?{reviewCount}:{}),...(summary?{summary}:{}),verification:url&&source.authorized===true&&item.verified===true?"source-evidenced":"unverified"}];
+  return [{...(platform?{platform}:{}),...(url?{url}:{}),...(Number.isFinite(time)?{publishedAt:new Date(time).toISOString()}:{}),...(Number.isFinite(rating)&&rating>=0&&rating<=5?{rating}:{}),...(Number.isSafeInteger(reviewCount)&&reviewCount>=0?{reviewCount}:{}),...(summary?{summary}:{}),verification:url&&source.authorized===true&&item.verified===true?"source-evidenced":"unverified",verified:Boolean(url&&source.authorized===true&&item.verified===true)}];
  });
 }
 module.exports={normalizeAttributedReviews};
