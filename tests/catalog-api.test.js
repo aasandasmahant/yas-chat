@@ -69,3 +69,30 @@ test("catalogue API is read-only", async () => {
     assert.equal(response.status, 404);
   });
 });
+
+test("product detail endpoint returns a stored verified record", async () => {
+  const record = { id: "item-42", title: "Headphones", category: "Electronics", source: "partner-feed", brand: "Acme" };
+  await withServer(async (base) => {
+    const response = await fetch(base + "/api/products/item-42");
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.ok, true);
+    assert.deepEqual(body.product, record);
+  }, [record]);
+});
+
+test("product detail endpoint returns 404 for unknown product", async () => {
+  await withServer(async (base) => {
+    const response = await fetch(base + "/api/products/missing-item");
+    assert.equal(response.status, 404);
+    assert.equal((await response.json()).code, "PRODUCT_NOT_FOUND");
+  });
+});
+
+test("product detail endpoint rejects invalid encoded identifiers", async () => {
+  await withServer(async (base) => {
+    const response = await fetch(base + "/api/products/%00");
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, "INVALID_PRODUCT_ID");
+  });
+});
