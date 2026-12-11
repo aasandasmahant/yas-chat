@@ -280,3 +280,74 @@ test("CSRF token can be safely refreshed after a page reload", async () => {
     assert.equal(current.status, 200);
   });
 });
+
+
+test("auth request bodies are byte-limited and oversized bodies return 413", async () => {
+  await withServer(async (base) => {
+    const response = await fetch(base + "/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "large@example.com", password: "x".repeat(17000) })
+    });
+    assert.equal(response.status, 413);
+    assert.equal((await response.json()).code, "REQUEST_BODY_TOO_LARGE");
+  });
+});
+
+test("registration serializes concurrent attempts for the same email", async () => {
+  await withServer(async (base) => {
+    const request = () => fetch(base + "/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "race@example.com", password: "long-password-123" })
+    });
+    const responses = await Promise.all([request(), request()]);
+    assert.deepEqual(responses.map((response) => response.status).sort(), [201, 409]);
+    const registered = responses.find((response) => response.status === 201);
+    const cookie = registered.headers.get("set-cookie").split(";")[0];
+    const me = await fetch(base + "/api/auth/me", { headers: { Cookie: cookie } });
+    assert.equal(me.status, 200);
+  });
+});
+
+test("authentication attempts are rate-limited per action and client", async () => {
+  await withServer(async (base) => {
+    for (let index = 0; index < 10; index += 1) {
+      const response = await fetch(base + "/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "invalid", password: "long-password-123" })
+      });
+      assert.equal(response.status, 400);
+    }
+    const limited = await fetch(base + "/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "another-invalid", password: "long-password-123" })
+    });
+    assert.equal(limited.status, 429);
+    assert.equal((await limited.json()).code, "AUTH_RATE_LIMITED");
+  });
+});
+
+test("concurrent saves for one user remain deduplicated", async () => {
+  await withServer(async (base) => {
+    const reg = await fetch(base + "/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "parallel-save@example.com", password: "long-password-123" })
+    });
+    const session = await reg.json();
+    const cookie = reg.headers.get("set-cookie").split(";")[0];
+    const save = () => fetch(base + "/api/saved-products", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ productId: "parallel-1", csrfToken: session.csrfToken })
+    });
+    const responses = await Promise.all([save(), save(), save()]);
+    assert.equal(responses.filter((response) => response.status === 201).length, 1);
+    assert.equal(responses.filter((response) => response.status === 200).length, 2);
+    const list = await fetch(base + "/api/saved-products", { headers: { Cookie: cookie } });
+    assert.equal((await list.json()).items.length, 1);
+  }, [{ id: "parallel-1", title: "Parallel item", category: "Home", source: "verified-test-fixture" }]);
+});

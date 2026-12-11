@@ -59,11 +59,27 @@ function createAuthService(options = {}) {
   }
 
   function checkRate(key) {
-    const cutoff = now() - 15 * 60 * 1000;
-    const recent = (attempts.get(key) || []).filter((time) => time > cutoff);
-    if (recent.length >= 10) return false;
-    recent.push(now());
-    attempts.set(key, recent);
+    const currentTime = now();
+    const cutoff = currentTime - 15 * 60 * 1000;
+    const safeKey = String(key).slice(0, 200);
+    const recent = (attempts.get(safeKey) || []).filter((time) => time > cutoff);
+    if (recent.length >= 10) {
+      attempts.delete(safeKey);
+      attempts.set(safeKey, recent);
+      return false;
+    }
+    recent.push(currentTime);
+    attempts.delete(safeKey);
+    attempts.set(safeKey, recent);
+
+    // Bound memory even if requests arrive from many distinct network addresses.
+    if (attempts.size > 10000) {
+      for (const [entryKey, timestamps] of attempts) {
+        if (!timestamps.some((time) => time > cutoff)) attempts.delete(entryKey);
+        if (attempts.size <= 9000) break;
+      }
+      while (attempts.size > 10000) attempts.delete(attempts.keys().next().value);
+    }
     return true;
   }
 
@@ -101,6 +117,9 @@ function createAuthService(options = {}) {
 
   async function login(email, password) {
     const normalized = String(email || "").trim().toLowerCase();
+    if (normalized.length > EMAIL_MAX || typeof password !== "string" || password.length > PASSWORD_MAX) {
+      return { status: 400, body: { ok: false, code: "INVALID_CREDENTIALS" } };
+    }
     const store = await readStore();
     const user = store.users.find((u) => u.email === normalized);
     const salt = user ? Buffer.from(user.salt, "hex") : Buffer.alloc(16);
