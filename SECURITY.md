@@ -27,3 +27,11 @@ These controls are not a malware scanner and cannot guarantee that a device, hos
 - The JSON store is single-process development storage only. It is not a transactional database and must not be used across multiple server replicas or as production persistence.
 - Email verification, password reset, account recovery, user profile editing, persistent saved products, session revocation UI, and production database migration remain unimplemented.
 - Set `NODE_ENV=production` behind correctly configured HTTPS before exposing the service; do not put secrets in browser code or Git.
+
+
+## Private saved products (Step 5B)
+
+- List operations require a valid session; create/delete operations also require the session CSRF token.
+- A user can save only an ID present in the current verified catalogue; client-supplied product details are never trusted or persisted.
+- Saved records are partitioned by authenticated user ID; duplicate saves do not create duplicate records.
+- The local JSON persistence is single-process development storage only. Before production, move to a transactional database with per-user ownership constraints, backup/restore, migrations, and multi-instance concurrency tests.
