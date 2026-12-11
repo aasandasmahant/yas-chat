@@ -6,7 +6,8 @@ const path = require("node:path");
 const { URL } = require("node:url");
 const { createAuthService } = require("./auth");
 const { createSavedProductsService } = require("./saved-products");
-const { createChatService } = require("./chat");\nconst { createPreferencesService, SUPPORTED_LANGUAGES } = require("./preferences");
+const { createChatService } = require("./chat");
+const { createPreferencesService, SUPPORTED_LANGUAGES } = require("./preferences");
 const { searchCatalogue, createProviderRegistry } = require("./product-discovery");
 
 const ROOT = __dirname;
@@ -99,7 +100,8 @@ function createServer(options = {}) {
   const publicDir = path.resolve(options.publicDir || DEFAULT_PUBLIC_DIR);
   const authService = createAuthService({ storeFile: options.authStoreFile });
   const savedProducts = createSavedProductsService({ storeFile: options.savedProductsStoreFile });
-  const chat = createChatService({ storeFile: options.chatStoreFile });\n  const preferences = createPreferencesService({ storeFile: options.preferencesStoreFile });
+  const chat = createChatService({ storeFile: options.chatStoreFile });
+  const preferences = createPreferencesService({ storeFile: options.preferencesStoreFile });
   const chatSendAttempts = new Map();
   const chatCreateAttempts = new Map();
   const providerRegistry = options.providerRegistry || createProviderRegistry({
