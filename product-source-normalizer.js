@@ -85,7 +85,7 @@ function normalizeAuthorizedProduct(input, source) {
   const currency = cleanText(input.currency, 3).toUpperCase();
   let validCurrency = false;
   try {
-    validCurrency = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().currency === currency;
+    validCurrency = /^[A-Z]{3}$/.test(currency) && Intl.supportedValuesOf("currency").includes(currency);
   } catch {
     validCurrency = false;
   }
