@@ -89,7 +89,68 @@ function closeDrawer(){document.getElementById("drawer").classList.remove("open"
 document.getElementById("menuBtn").addEventListener("click",openDrawer);document.getElementById("closeDrawer").addEventListener("click",closeDrawer);document.getElementById("backdrop").addEventListener("click",closeDrawer);
 const dots=document.getElementById("dotsMenu");document.getElementById("dotsBtn").addEventListener("click",()=>dots.classList.toggle("open"));
 document.addEventListener("click",e=>{if(!e.target.closest("#dotsBtn")&&!e.target.closest("#dotsMenu"))dots.classList.remove("open")});
-document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.nav;closeDrawer();dots.classList.remove("open");if(page==="home"){savedView=false;activeCategory="For You";renderCategories();renderFeed()}else if(page==="saved"){savedView=true;loadSaved();notify("Showing your account saved products")}else if(page==="profile"){document.getElementById("accountPanel").scrollIntoView({behavior:"smooth",block:"center"})}else notify(page==="chat"?"Chat screen is planned for Step 7.":page==="saved"?"Saved items are demo-session only until accounts and database are connected.":page==="profile"?"User profile will be implemented with authentication.":page==="language"?"Language preferences and automatic translation are planned for Step 8.":page==="legal"?"Privacy Policy, Terms and Commission Policy are planned for Step 12.":page==="about"?"YAS Chat — global product discovery and messaging platform.":page==="report"?"Report workflow will be connected with moderation and support.":"This section will be implemented in its dedicated step.")}));
+
+let activeConversationId=null,chatConversations=[];
+async function chatRequest(path,method="GET",payload){
+ const response=await fetch(path,{method,credentials:"same-origin",headers:{"Accept":"application/json",...(payload?{"Content-Type":"application/json"}:{})},...(payload?{body:JSON.stringify({...payload,csrfToken})}:{})});
+ const data=await response.json().catch(()=>({ok:false,code:"INVALID_SERVER_RESPONSE"}));
+ if(!response.ok)throw new Error(data.code||"CHAT_REQUEST_FAILED");return data;
+}
+function showChatView(show){
+ document.getElementById("chatPanel").hidden=!show;
+ document.getElementById("categories").hidden=show;
+ document.querySelector(".feed-head").hidden=show;
+ document.getElementById("feed").hidden=show;
+ document.querySelector(".disclaimer").hidden=show;
+ document.querySelector(".welcome").hidden=show;
+}
+async function loadConversations(){
+ if(!authenticatedUser){document.getElementById("conversationList").textContent="Sign in to use private chat.";document.getElementById("chatMessages").textContent="Sign in to start messaging.";return}
+ try{
+  const data=await chatRequest("/api/chat/conversations");chatConversations=data.conversations||[];
+  const list=document.getElementById("conversationList");list.replaceChildren();
+  if(!chatConversations.length){list.textContent="No conversations yet. Start one using an account email."}
+  chatConversations.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="conversation-item"+(c.id===activeConversationId?" active":"");b.textContent="Conversation · "+c.id.slice(0,8)+(c.unreadCount?" · "+c.unreadCount+" unread":"")+(c.lastMessage?" · "+c.lastMessage.text.slice(0,42):"");b.addEventListener("click",()=>selectConversation(c.id));list.appendChild(b)});
+  if(activeConversationId&&!chatConversations.some(c=>c.id===activeConversationId))activeConversationId=null;
+  if(!activeConversationId&&chatConversations.length)await selectConversation(chatConversations[0].id);
+ }catch(error){document.getElementById("conversationList").textContent=error.message}
+}
+async function selectConversation(id){
+ activeConversationId=id;
+ try{
+  const data=await chatRequest("/api/chat/conversations/"+encodeURIComponent(id)+"/messages");
+  const box=document.getElementById("chatMessages");box.replaceChildren();
+  (data.messages||[]).forEach(m=>{const bubble=document.createElement("div");bubble.className="chat-bubble"+(m.senderId===authenticatedUser.id?" mine":"");const content=document.createElement("div");content.textContent=m.text;const meta=document.createElement("small");meta.textContent=new Date(m.createdAt).toLocaleString();bubble.append(content,meta);box.appendChild(bubble)});
+  if(!data.messages.length)box.textContent="No messages yet. Say hello.";
+  await chatRequest("/api/chat/conversations/"+encodeURIComponent(id)+"/read","POST",{});
+  await loadConversationListOnly();
+ }catch(error){document.getElementById("chatMessages").textContent=error.message}
+}
+async function loadConversationListOnly(){
+ const data=await chatRequest("/api/chat/conversations");chatConversations=data.conversations||[];
+ const list=document.getElementById("conversationList");list.replaceChildren();
+ chatConversations.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="conversation-item"+(c.id===activeConversationId?" active":"");b.textContent="Conversation · "+c.id.slice(0,8)+(c.unreadCount?" · "+c.unreadCount+" unread":"");b.addEventListener("click",()=>selectConversation(c.id));list.appendChild(b)});
+}
+document.getElementById("newChatForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!authenticatedUser){notify("Sign in before starting a chat.");return}
+ const button=e.submitter;button.disabled=true;
+ try{const result=await chatRequest("/api/chat/conversations","POST",{recipientEmail:document.getElementById("chatRecipient").value.trim()});activeConversationId=result.conversation.id;document.getElementById("chatRecipient").value="";await loadConversations();await selectConversation(activeConversationId);notify("Private conversation ready")}
+ catch(error){notify(error.message==="RECIPIENT_NOT_FOUND"?"No YAS Chat account was found for that email.":error.message)}
+ finally{button.disabled=false}
+});
+document.getElementById("sendMessageForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!activeConversationId){notify("Choose or start a conversation first.");return}
+ const field=document.getElementById("chatMessage"),textValue=field.value;
+ try{await chatRequest("/api/chat/conversations/"+encodeURIComponent(activeConversationId)+"/messages","POST",{text:textValue});field.value="";await selectConversation(activeConversationId)}
+ catch(error){notify(error.message)}
+});
+document.getElementById("refreshChats").addEventListener("click",loadConversations);
+async function openChatView(){
+ showChatView(true);
+ if(!authenticatedUser){document.getElementById("conversationList").textContent="Sign in to use private chat.";document.getElementById("chatMessages").textContent="Create an account or sign in above.";return}
+ await loadConversations();
+}
+\ndocument.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.nav;closeDrawer();dots.classList.remove("open");if(page==="chat"){openChatView()}else if(page==="home"){showChatView(false);savedView=false;activeCategory="For You";renderCategories();renderFeed()}else if(page==="saved"){showChatView(false);savedView=true;loadSaved();notify("Showing your account saved products")}else if(page==="profile"){showChatView(false);document.getElementById("accountPanel").scrollIntoView({behavior:"smooth",block:"center"})}else notify(page==="chat"?"Chat screen is planned for Step 7.":page==="saved"?"Saved items are demo-session only until accounts and database are connected.":page==="profile"?"User profile will be implemented with authentication.":page==="language"?"Language preferences and automatic translation are planned for Step 8.":page==="legal"?"Privacy Policy, Terms and Commission Policy are planned for Step 12.":page==="about"?"YAS Chat — global product discovery and messaging platform.":page==="report"?"Report workflow will be connected with moderation and support.":"This section will be implemented in its dedicated step.")}));
 document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{savedView=false;activeCategory=b.dataset.category;renderCategories();loadCatalog();closeDrawer()}));
-renderCategories();updateAccountUI();loadCatalog();bootstrapSession();
+renderCategories();updateAccountUI();showChatView(false);loadCatalog();bootstrapSession();
 })();
