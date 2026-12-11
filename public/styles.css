@@ -38,3 +38,13 @@ html[dir="rtl"] body{text-align:right}
 html[dir="rtl"] .topbar,html[dir="rtl"] .chat-heading,html[dir="rtl"] .chat-compose{direction:rtl}
 html[dir="rtl"] .menu{right:auto;left:0}
 @media(max-width:650px){.preferences-form{grid-template-columns:1fr}.language-panel{padding:15px}}
+
+@media(prefers-color-scheme:light){
+ html[data-theme="system"]{color-scheme:light;--bg:#f4f6fb;--panel:#ffffff;--panel2:#e9eef7;--line:#d5ddeb;--text:#182238;--muted:#5f6d82;--accent:#d94d42;--accent2:#9d3e35;--good:#147c58;--gold:#9b6b14}
+ html[data-theme="system"] body{background:var(--bg);color:var(--text)}
+ html[data-theme="system"] .topbar{background:#ffffffed}
+ html[data-theme="system"] .searchbox{background:#f1f4fa}
+ html[data-theme="system"] .searchbox input{color:var(--text)}
+ html[data-theme="system"] .menu,html[data-theme="system"] .drawer{background:var(--panel)}
+ html[data-theme="system"] .product,html[data-theme="system"] .account-panel,html[data-theme="system"] .chat-panel,html[data-theme="system"] .language-panel{background:var(--panel);color:var(--text)}
+}
