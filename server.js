@@ -6,7 +6,7 @@ const path = require("node:path");
 const { URL } = require("node:url");
 const { createAuthService } = require("./auth");
 const { createSavedProductsService } = require("./saved-products");
-const { createChatService } = require("./chat");
+const { createChatService } = require("./chat");\nconst { createPreferencesService, SUPPORTED_LANGUAGES } = require("./preferences");
 const { searchCatalogue, createProviderRegistry } = require("./product-discovery");
 
 const ROOT = __dirname;
@@ -99,7 +99,7 @@ function createServer(options = {}) {
   const publicDir = path.resolve(options.publicDir || DEFAULT_PUBLIC_DIR);
   const authService = createAuthService({ storeFile: options.authStoreFile });
   const savedProducts = createSavedProductsService({ storeFile: options.savedProductsStoreFile });
-  const chat = createChatService({ storeFile: options.chatStoreFile });
+  const chat = createChatService({ storeFile: options.chatStoreFile });\n  const preferences = createPreferencesService({ storeFile: options.preferencesStoreFile });
   const chatSendAttempts = new Map();
   const chatCreateAttempts = new Map();
   const providerRegistry = options.providerRegistry || createProviderRegistry({
@@ -235,6 +235,32 @@ function createServer(options = {}) {
         })().catch((error) => {
           const status = error.message === "INVALID_JSON" ? 400 : error.message === "BODY_TOO_LARGE" ? 413 : 503;
           if (!res.headersSent && !res.destroyed) sendJson(res, status, { ok: false, code: status === 400 ? "INVALID_JSON" : status === 413 ? "REQUEST_BODY_TOO_LARGE" : "CHAT_SERVICE_UNAVAILABLE" });
+        });
+        return;
+      }
+
+
+      if (pathname === "/api/preferences") {
+        (async () => {
+          const token = readSessionCookie(req.headers.cookie);
+          const auth = await authService.authenticate(token);
+          if (!auth) return sendJson(res, 401, { ok: false, code: "AUTHENTICATION_REQUIRED" });
+          if (req.method === "GET") {
+            return sendJson(res, 200, { ok: true, preferences: await preferences.get(auth.user.id), supportedLanguages: SUPPORTED_LANGUAGES });
+          }
+          if (req.method === "PUT") {
+            const input = await readRequestBody(req);
+            if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+            const { csrfToken, ...values } = input;
+            const result = await preferences.update(auth.user.id, values);
+            return sendJson(res, result.status, result.preferences
+              ? { ok: true, preferences: result.preferences }
+              : { ok: false, code: result.code });
+          }
+          return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+        })().catch((error) => {
+          const status = error.message === "INVALID_JSON" ? 400 : error.message === "BODY_TOO_LARGE" ? 413 : 503;
+          if (!res.headersSent && !res.destroyed) sendJson(res, status, { ok: false, code: status === 400 ? "INVALID_JSON" : status === 413 ? "REQUEST_BODY_TOO_LARGE" : "PREFERENCES_UNAVAILABLE" });
         });
         return;
       }
