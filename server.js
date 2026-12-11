@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { URL } = require("node:url");
 const { createAuthService } = require("./auth");
+const { createSavedProductsService } = require("./saved-products");
 
 const ROOT = __dirname;
 const DEFAULT_DATA_FILE = path.join(ROOT, "data", "products.json");
@@ -89,6 +90,7 @@ function createServer(options = {}) {
   const dataFile = options.dataFile || DEFAULT_DATA_FILE;
   const publicDir = path.resolve(options.publicDir || DEFAULT_PUBLIC_DIR);
   const authService = createAuthService({ storeFile: options.authStoreFile });
+  const savedProducts = createSavedProductsService({ storeFile: options.savedProductsStoreFile });
 
   return http.createServer((req, res) => {
     try {
@@ -125,6 +127,43 @@ function createServer(options = {}) {
             const status = error.message === "INVALID_JSON" ? 400 : error.message === "BODY_TOO_LARGE" ? 413 : 503;
             sendJson(res, status, { ok: false, code: error.message === "INVALID_JSON" ? "INVALID_JSON" : error.message === "BODY_TOO_LARGE" ? "REQUEST_BODY_TOO_LARGE" : "AUTH_SERVICE_UNAVAILABLE" });
           }
+        });
+        return;
+      }
+
+      if (pathname === "/api/saved-products" || pathname.startsWith("/api/saved-products/")) {
+        (async () => {
+          const token = readSessionCookie(req.headers.cookie);
+          const auth = await authService.authenticate(token);
+          if (!auth) return sendJson(res, 401, { ok: false, code: "AUTHENTICATION_REQUIRED" });
+          if (req.method === "GET" && pathname === "/api/saved-products") {
+            const items = await savedProducts.list(auth.user.id);
+            return sendJson(res, 200, { ok: true, items });
+          }
+          if (req.method === "POST" && pathname === "/api/saved-products") {
+            const input = await readRequestBody(req);
+            if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+            if (typeof input.productId !== "string" || !/^[A-Za-z0-9._:-]{1,120}$/.test(input.productId)) {
+              return sendJson(res, 400, { ok: false, code: "INVALID_PRODUCT_ID" });
+            }
+            const product = readCatalogue(dataFile).find((item) => item.id === input.productId);
+            if (!product) return sendJson(res, 404, { ok: false, code: "PRODUCT_NOT_FOUND" });
+            const result = await savedProducts.add(auth.user.id, input.productId);
+            return sendJson(res, result.status, { ok: result.status < 400, ...(result.item ? { item: result.item, duplicate: result.duplicate } : { code: result.code }) });
+          }
+          const match = pathname.match(/^\/api\/saved-products\/([^/]+)$/);
+          if (req.method === "DELETE" && match) {
+            const input = await readRequestBody(req);
+            if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+            let productId;
+            try { productId = decodeURIComponent(match[1]); } catch { return sendJson(res, 400, { ok: false, code: "INVALID_PRODUCT_ID" }); }
+            const result = await savedProducts.remove(auth.user.id, productId);
+            return sendJson(res, result.status, { ok: result.status < 400, ...(result.code ? { code: result.code } : {}) });
+          }
+          return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+        })().catch((error) => {
+          const status = error.message === "INVALID_JSON" ? 400 : error.message === "BODY_TOO_LARGE" ? 413 : 503;
+          if (!res.headersSent && !res.destroyed) sendJson(res, status, { ok: false, code: status === 400 ? "INVALID_JSON" : status === 413 ? "REQUEST_BODY_TOO_LARGE" : "SAVED_PRODUCTS_UNAVAILABLE" });
         });
         return;
       }
