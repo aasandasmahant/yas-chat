@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { URL } = require("node:url");
 const { createAuthService } = require("./auth");
-const { createSavedProductsService } = require("./saved-products");
+const { createSavedProductsService } = require("./saved-products");\nconst { createChatService } = require("./chat");
 const { searchCatalogue, createProviderRegistry } = require("./product-discovery");
 
 const ROOT = __dirname;
@@ -97,7 +97,7 @@ function createServer(options = {}) {
   const dataFile = options.dataFile || DEFAULT_DATA_FILE;
   const publicDir = path.resolve(options.publicDir || DEFAULT_PUBLIC_DIR);
   const authService = createAuthService({ storeFile: options.authStoreFile });
-  const savedProducts = createSavedProductsService({ storeFile: options.savedProductsStoreFile });
+  const savedProducts = createSavedProductsService({ storeFile: options.savedProductsStoreFile });\n  const chat = createChatService({ storeFile: options.chatStoreFile });\n  const chatSendAttempts = new Map();
   const providerRegistry = options.providerRegistry || createProviderRegistry({
     providers: options.productProviders || [],
     timeoutMs: options.providerTimeoutMs,
@@ -176,6 +176,60 @@ function createServer(options = {}) {
         })().catch((error) => {
           const status = error.message === "INVALID_JSON" ? 400 : error.message === "BODY_TOO_LARGE" ? 413 : 503;
           if (!res.headersSent && !res.destroyed) sendJson(res, status, { ok: false, code: status === 400 ? "INVALID_JSON" : status === 413 ? "REQUEST_BODY_TOO_LARGE" : "SAVED_PRODUCTS_UNAVAILABLE" });
+        });
+        return;
+      }
+
+
+      if (pathname === "/api/chat/conversations" || pathname.startsWith("/api/chat/conversations/")) {
+        (async () => {
+          const token = readSessionCookie(req.headers.cookie);
+          const auth = await authService.authenticate(token);
+          if (!auth) return sendJson(res, 401, { ok: false, code: "AUTHENTICATION_REQUIRED" });
+          if (req.method === "GET" && pathname === "/api/chat/conversations") {
+            return sendJson(res, 200, { ok: true, conversations: await chat.list(auth.user.id) });
+          }
+          if (req.method === "POST" && pathname === "/api/chat/conversations") {
+            const input = await readRequestBody(req);
+            if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+            if (typeof input.recipientEmail !== "string" || input.recipientEmail.length > 254) return sendJson(res, 400, { ok: false, code: "INVALID_RECIPIENT" });
+            const recipient = await authService.findUserByEmail(input.recipientEmail);
+            if (!recipient) return sendJson(res, 404, { ok: false, code: "RECIPIENT_NOT_FOUND" });
+            const result = await chat.create(auth.user.id, recipient.id);
+            return sendJson(res, result.status, result.conversation ? { ok: true, conversation: result.conversation, duplicate: result.duplicate } : { ok: false, code: result.code });
+          }
+          const match = pathname.match(/^\\/api\\/chat\\/conversations\\/([A-Za-z0-9-]+)(?:\\/(messages|read))?$/);
+          if (!match) return sendJson(res, 404, { ok: false, code: "CHAT_ROUTE_NOT_FOUND" });
+          const conversationId = match[1], action = match[2] || "";
+          if (req.method === "GET" && action === "messages") {
+            const rawLimit = requestUrl.searchParams.get("limit") || "50";
+            const limit = Number(rawLimit);
+            if (!Number.isInteger(limit) || limit < 1 || limit > 100) return sendJson(res, 400, { ok: false, code: "INVALID_MESSAGE_QUERY" });
+            const before = requestUrl.searchParams.get("before") || "";
+            if (before && (before.length > 40 || !Number.isFinite(Date.parse(before)))) return sendJson(res, 400, { ok: false, code: "INVALID_MESSAGE_QUERY" });
+            const result = await chat.messages(auth.user.id, conversationId, limit, before);
+            return sendJson(res, result.status, result.status === 200 ? { ok: true, messages: result.messages } : { ok: false, code: result.code });
+          }
+          if (req.method === "POST" && action === "messages") {
+            const input = await readRequestBody(req);
+            if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+            const now = Date.now(), key = auth.user.id, cutoff = now - 60_000;
+            const recent = (chatSendAttempts.get(key) || []).filter(time => time > cutoff);
+            if (recent.length >= 30) return sendJson(res, 429, { ok: false, code: "CHAT_RATE_LIMITED" });
+            recent.push(now); chatSendAttempts.set(key, recent);
+            const result = await chat.send(auth.user.id, conversationId, input.text);
+            return sendJson(res, result.status, result.message ? { ok: true, message: result.message } : { ok: false, code: result.code });
+          }
+          if (req.method === "POST" && action === "read") {
+            const input = await readRequestBody(req);
+            if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+            const result = await chat.markRead(auth.user.id, conversationId);
+            return sendJson(res, result.status, { ok: result.status === 200, ...(result.code ? { code: result.code } : {}) });
+          }
+          return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+        })().catch((error) => {
+          const status = error.message === "INVALID_JSON" ? 400 : error.message === "BODY_TOO_LARGE" ? 413 : 503;
+          if (!res.headersSent && !res.destroyed) sendJson(res, status, { ok: false, code: status === 400 ? "INVALID_JSON" : status === 413 ? "REQUEST_BODY_TOO_LARGE" : "CHAT_SERVICE_UNAVAILABLE" });
         });
         return;
       }
