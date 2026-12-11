@@ -18,24 +18,30 @@ const MAX_AUTH_BODY = 16 * 1024;
 
 function readRequestBody(req) {
   return new Promise((resolve, reject) => {
-    let body = "";
+    const chunks = [];
+    let size = 0;
     let tooLarge = false;
     req.on("data", (chunk) => {
       if (tooLarge) return;
-      body += chunk;
-      if (Buffer.byteLength(body) > MAX_AUTH_BODY) {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += buffer.length;
+      if (size > MAX_AUTH_BODY) {
         tooLarge = true;
-        body = "";
+        chunks.length = 0;
+        return;
       }
+      chunks.push(buffer);
     });
     req.on("end", () => {
       if (tooLarge) return reject(new Error("BODY_TOO_LARGE"));
       try {
+        const body = Buffer.concat(chunks, size).toString("utf8");
         const parsed = body ? JSON.parse(body) : {};
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return reject(new Error("INVALID_JSON"));
         resolve(parsed);
       } catch { reject(new Error("INVALID_JSON")); }
     });
+    req.on("aborted", () => reject(new Error("REQUEST_ABORTED")));
     req.on("error", reject);
   });
 }
