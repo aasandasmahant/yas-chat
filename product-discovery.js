@@ -4,15 +4,20 @@ const MAX_LIMIT = 50, MAX_QUERY_LENGTH = 100, MAX_OFFSET = 1000000;
 function cleanQuery(value, max) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
 
 function searchCatalogue(products, params = {}) {
-  const q=cleanQuery(params.q,MAX_QUERY_LENGTH).toLocaleLowerCase();
-  const category=cleanQuery(params.category,60).toLocaleLowerCase();
-  const source=cleanQuery(params.source,64).toLocaleLowerCase();
+  const rawQ=typeof params.q==="string"?params.q.trim():"";
+  const rawCategory=typeof params.category==="string"?params.category.trim():"";
+  const rawSource=typeof params.source==="string"?params.source.trim():"";
+  const q=cleanQuery(rawQ,MAX_QUERY_LENGTH).toLocaleLowerCase();
+  const category=cleanQuery(rawCategory,60).toLocaleLowerCase();
+  const source=cleanQuery(rawSource,64).toLocaleLowerCase();
   const currency=cleanQuery(params.currency,3).toUpperCase();
   const minPrice=params.minPrice===undefined||params.minPrice===""?null:Number(params.minPrice);
   const maxPrice=params.maxPrice===undefined||params.maxPrice===""?null:Number(params.maxPrice);
   const limit=params.limit===undefined?20:Number(params.limit), offset=params.offset===undefined?0:Number(params.offset);
   const sort=params.sort||"relevance";
-  if(q.length>MAX_QUERY_LENGTH||cleanQuery(params.category,1000).length>60||cleanQuery(params.source,1000).length>64||
+  let validCurrency = true;
+  if(currency){try{validCurrency=new Intl.NumberFormat("en",{style:"currency",currency}).resolvedOptions().currency===currency;}catch{validCurrency=false;}}
+  if(rawQ.length>MAX_QUERY_LENGTH||rawCategory.length>60||rawSource.length>64||!validCurrency||
     (currency&&!/^[A-Z]{3}$/.test(currency))||(minPrice!==null&&(!Number.isFinite(minPrice)||minPrice<0))||
     (maxPrice!==null&&(!Number.isFinite(maxPrice)||maxPrice<0))||(minPrice!==null&&maxPrice!==null&&minPrice>maxPrice)||
     !Number.isInteger(limit)||limit<1||limit>MAX_LIMIT||!Number.isInteger(offset)||offset<0||offset>MAX_OFFSET||
