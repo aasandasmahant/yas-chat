@@ -22,8 +22,7 @@ function createSavedProductsService(options = {}) {
     }
   }
 
-  function writeStore(store) {
-    const operation = queue.then(async () => {
+  async function writeStore(store) {
       await fs.promises.mkdir(path.dirname(storeFile), { recursive: true, mode: 0o700 });
       const temp = storeFile + "." + require("node:crypto").randomBytes(8).toString("hex") + ".tmp";
       try {
@@ -32,9 +31,6 @@ function createSavedProductsService(options = {}) {
       } finally {
         await fs.promises.rm(temp, { force: true }).catch(() => {});
       }
-    });
-    queue = operation.catch(() => {});
-    return operation;
   }
 
   function serialize(task) {
