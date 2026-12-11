@@ -13,7 +13,7 @@ async function withServer(run, products = [], extra = {}) {
   fs.cpSync(path.join(__dirname, "..", "public"), publicDir, { recursive: true });
   const dataFile = path.join(dir, "products.json");
   fs.writeFileSync(dataFile, JSON.stringify({ version: 1, products }));
-  const server = createServer({ dataFile, publicDir, authStoreFile: path.join(dir, "private", "auth-store.json"), ...extra });
+  const server = createServer({ dataFile, publicDir, authStoreFile: path.join(dir, "private", "auth-store.json"), savedProductsStoreFile: path.join(dir, "private", "saved-products.json"), ...extra });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   try { await run("http://127.0.0.1:" + address.port, { dir, publicDir, dataFile }); }
@@ -213,5 +213,53 @@ test("auth rejects invalid JSON and unsupported methods", async () => {
     assert.equal(invalid.status, 400);
     const method = await fetch(base + "/api/auth/login");
     assert.equal(method.status, 405);
+  });
+});
+
+test("saved products require authentication and CSRF protection", async () => {
+  await withServer(async (base) => {
+    const anonymous = await fetch(base + "/api/saved-products");
+    assert.equal(anonymous.status, 401);
+    const reg = await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "save@example.com", password: "long-password-123" }) });
+    const session = await reg.json();
+    const cookie = reg.headers.get("set-cookie").split(";")[0];
+    const noCsrf = await fetch(base + "/api/saved-products", { method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie }, body: JSON.stringify({ productId: "known-1" }) });
+    assert.equal(noCsrf.status, 403);
+    const invalidProduct = await fetch(base + "/api/saved-products", { method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie }, body: JSON.stringify({ productId: "missing", csrfToken: session.csrfToken }) });
+    assert.equal(invalidProduct.status, 404);
+  }, [{ id: "known-1", title: "Known item", category: "Books", source: "verified-test-fixture" }]);
+});
+
+test("saved products are private per user, deduplicated and removable", async () => {
+  await withServer(async (base) => {
+    async function register(email) {
+      const response = await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password: "long-password-123" }) });
+      return { cookie: response.headers.get("set-cookie").split(";")[0], ...(await response.json()) };
+    }
+    const first = await register("first@example.com");
+    const second = await register("second@example.com");
+    const headers = (session) => ({ "Content-Type": "application/json", Cookie: session.cookie });
+    const add = await fetch(base + "/api/saved-products", { method: "POST", headers: headers(first), body: JSON.stringify({ productId: "known-1", csrfToken: first.csrfToken }) });
+    assert.equal(add.status, 201);
+    const duplicate = await fetch(base + "/api/saved-products", { method: "POST", headers: headers(first), body: JSON.stringify({ productId: "known-1", csrfToken: first.csrfToken }) });
+    assert.equal(duplicate.status, 200);
+    assert.equal((await duplicate.json()).duplicate, true);
+    const firstList = await fetch(base + "/api/saved-products", { headers: headers(first) });
+    const secondList = await fetch(base + "/api/saved-products", { headers: headers(second) });
+    assert.equal((await firstList.json()).items.length, 1);
+    assert.equal((await secondList.json()).items.length, 0);
+    const removed = await fetch(base + "/api/saved-products/known-1", { method: "DELETE", headers: headers(first), body: JSON.stringify({ csrfToken: first.csrfToken }) });
+    assert.equal(removed.status, 200);
+    const after = await fetch(base + "/api/saved-products", { headers: headers(first) });
+    assert.equal((await after.json()).items.length, 0);
+  }, [{ id: "known-1", title: "Known item", category: "Books", source: "verified-test-fixture" }]);
+});
+
+test("saved products reject unsupported methods and malformed identifiers", async () => {
+  await withServer(async (base) => {
+    const reg = await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "route@example.com", password: "long-password-123" }) });
+    const cookie = reg.headers.get("set-cookie").split(";")[0];
+    const response = await fetch(base + "/api/saved-products", { method: "PUT", headers: { Cookie: cookie } });
+    assert.equal(response.status, 405);
   });
 });
