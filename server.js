@@ -103,7 +103,7 @@ function createServer(options = {}) {
       if (pathname.startsWith("/api/auth/")) {
         const route = pathname.slice("/api/auth/".length);
         const allowed = (route === "me" && req.method === "GET") ||
-          (["register", "login", "logout"].includes(route) && req.method === "POST");
+          (["register", "login", "logout", "csrf"].includes(route) && req.method === "POST");
         if (!allowed) return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
         (async () => {
           let input = {};

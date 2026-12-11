@@ -263,3 +263,20 @@ test("saved products reject unsupported methods and malformed identifiers", asyn
     assert.equal(response.status, 405);
   });
 });
+
+test("CSRF token can be safely refreshed after a page reload", async () => {
+  await withServer(async (base) => {
+    const reg = await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "refresh@example.com", password: "long-password-123" }) });
+    const initial = await reg.json();
+    const cookie = reg.headers.get("set-cookie").split(";")[0];
+    const refreshedResponse = await fetch(base + "/api/auth/csrf", { method: "POST", headers: { Cookie: cookie } });
+    assert.equal(refreshedResponse.status, 200);
+    const refreshed = await refreshedResponse.json();
+    assert.equal(typeof refreshed.csrfToken, "string");
+    assert.notEqual(refreshed.csrfToken, initial.csrfToken);
+    const stale = await fetch(base + "/api/auth/logout", { method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie }, body: JSON.stringify({ csrfToken: initial.csrfToken }) });
+    assert.equal(stale.status, 403);
+    const current = await fetch(base + "/api/auth/logout", { method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie }, body: JSON.stringify({ csrfToken: refreshed.csrfToken }) });
+    assert.equal(current.status, 200);
+  });
+});

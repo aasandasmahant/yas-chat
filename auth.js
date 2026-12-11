@@ -124,6 +124,19 @@ function createAuthService(options = {}) {
     return { user: { id: user.id, email: user.email }, csrfHash: session.csrfHash, tokenHash };
   }
 
+  async function refreshCsrf(token) {
+    const auth = await authenticate(token);
+    if (!auth) return { status: 401, body: { ok: false, code: "AUTHENTICATION_REQUIRED" } };
+    const csrf = crypto.randomBytes(32).toString("base64url");
+    const csrfHash = crypto.createHash("sha256").update(csrf).digest("hex");
+    const store = await readStore();
+    const session = store.sessions.find((item) => safeEqual(item.tokenHash, auth.tokenHash) && item.expiresAt > now());
+    if (!session) return { status: 401, body: { ok: false, code: "AUTHENTICATION_REQUIRED" } };
+    session.csrfHash = csrfHash;
+    await writeStore(store);
+    return { status: 200, body: { ok: true, csrfToken: csrf } };
+  }
+
   async function logout(auth, csrfToken) {
     if (!auth || !csrfToken) return { status: 401, body: { ok: false, code: "AUTHENTICATION_REQUIRED" } };
     const supplied = crypto.createHash("sha256").update(csrfToken).digest("hex");
@@ -140,6 +153,7 @@ function createAuthService(options = {}) {
     }
     if (action === "register") return serializeMutation(() => register(input.email, input.password));
     if (action === "login") return serializeMutation(() => login(input.email, input.password));
+    if (action === "csrf") return serializeMutation(() => refreshCsrf(token));
     if (action === "me") {
       const auth = await authenticate(token);
       return auth ? { status: 200, body: { ok: true, user: auth.user, csrfHash: auth.csrfHash } } : { status: 401, body: { ok: false, code: "AUTHENTICATION_REQUIRED" } };
