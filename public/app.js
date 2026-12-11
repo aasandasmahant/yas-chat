@@ -74,8 +74,8 @@ async function loadSaved(){
  finally{savedLoading=false;renderFeed()}
 }
 async function bootstrapSession(){
- try{const me=await fetch("/api/auth/me",{headers:{"Accept":"application/json"},credentials:"same-origin"});if(!me.ok)throw new Error("SIGNED_OUT");const payload=await me.json();authenticatedUser=payload.user;const fresh=await authRequest("/api/auth/csrf",{});csrfToken=fresh.csrfToken;updateAccountUI();await loadSaved()}
- catch{authenticatedUser=null;csrfToken=null;updateAccountUI();renderFeed()}
+ try{const me=await fetch("/api/auth/me",{headers:{"Accept":"application/json"},credentials:"same-origin"});if(!me.ok)throw new Error("SIGNED_OUT");const payload=await me.json();authenticatedUser=payload.user;const fresh=await authRequest("/api/auth/csrf",{});csrfToken=fresh.csrfToken;updateAccountUI();await loadSaved();await loadPreferences()}
+ catch{authenticatedUser=null;csrfToken=null;readLocalPreferences();updateAccountUI();applyPreferences();renderFeed()}
 }
 document.getElementById("authMode").addEventListener("click",()=>{authMode=authMode==="login"?"register":"login";document.getElementById("authPassword").setAttribute("autocomplete",authMode==="login"?"current-password":"new-password");document.getElementById("authSubmit").textContent=authMode==="login"?"Sign in":"Create account";updateAccountUI();authFeedback("")});
 document.getElementById("authForm").addEventListener("submit",async event=>{
