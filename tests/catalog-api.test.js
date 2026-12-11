@@ -13,7 +13,7 @@ async function withServer(run, products = [], extra = {}) {
   fs.cpSync(path.join(__dirname, "..", "public"), publicDir, { recursive: true });
   const dataFile = path.join(dir, "products.json");
   fs.writeFileSync(dataFile, JSON.stringify({ version: 1, products }));
-  const server = createServer({ dataFile, publicDir, ...extra });
+  const server = createServer({ dataFile, publicDir, authStoreFile: path.join(dir, "private", "auth-store.json"), ...extra });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   try { await run("http://127.0.0.1:" + address.port, { dir, publicDir, dataFile }); }
@@ -170,5 +170,48 @@ test("health endpoint fails closed when catalogue file is missing", async () => 
     const response = await fetch(base + "/api/health");
     assert.equal(response.status, 503);
     assert.equal((await response.json()).code, "CATALOGUE_UNAVAILABLE");
+  });
+});
+
+test("registration enforces password policy and creates an HttpOnly session", async () => {
+  await withServer(async (base) => {
+    const weak = await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "user@example.com", password: "short" }) });
+    assert.equal(weak.status, 400);
+    const response = await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "user@example.com", password: "correct-horse-battery-staple" }) });
+    assert.equal(response.status, 201);
+    assert.match(response.headers.get("set-cookie"), /HttpOnly/);
+    assert.match(response.headers.get("set-cookie"), /SameSite=Lax/);
+    const body = await response.json();
+    assert.equal(body.user.email, "user@example.com");
+    assert.equal(typeof body.csrfToken, "string");
+    const me = await fetch(base + "/api/auth/me", { headers: { Cookie: response.headers.get("set-cookie").split(";")[0] } });
+    assert.equal(me.status, 200);
+    assert.equal((await me.json()).user.id, body.user.id);
+  });
+});
+
+test("login rejects wrong passwords and logout requires CSRF token", async () => {
+  await withServer(async (base) => {
+    await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "person@example.com", password: "long-password-123" }) });
+    const wrong = await fetch(base + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "person@example.com", password: "wrong-password" }) });
+    assert.equal(wrong.status, 401);
+    const login = await fetch(base + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "person@example.com", password: "long-password-123" }) });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get("set-cookie").split(";")[0];
+    const badLogout = await fetch(base + "/api/auth/logout", { method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie }, body: JSON.stringify({ csrfToken: "invalid" }) });
+    assert.equal(badLogout.status, 403);
+    const goodLogout = await fetch(base + "/api/auth/logout", { method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie }, body: JSON.stringify({ csrfToken: (await login.json()).csrfToken }) });
+    assert.equal(goodLogout.status, 200);
+    const me = await fetch(base + "/api/auth/me", { headers: { Cookie: cookie } });
+    assert.equal(me.status, 401);
+  });
+});
+
+test("auth rejects invalid JSON and unsupported methods", async () => {
+  await withServer(async (base) => {
+    const invalid = await fetch(base + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{" });
+    assert.equal(invalid.status, 400);
+    const method = await fetch(base + "/api/auth/login");
+    assert.equal(method.status, 405);
   });
 });
