@@ -46,7 +46,7 @@ test("rejects missing identity, invalid price and invalid currency", () => {
   assert.equal(normalizeAuthorizedProduct({ ...base, id: "" }, source), null);
   assert.equal(normalizeAuthorizedProduct({ ...base, price: -1 }, source), null);
   assert.equal(normalizeAuthorizedProduct({ ...base, price: "NaN" }, source), null);
-  assert.equal(normalizeAuthorizedProduct({ ...base, currency: "RUPEES" }, source), null);
+  assert.equal(normalizeAuthorizedProduct({ ...base, currency: "RUP" }, source), null);
 });
 
 test("rejects unsafe and placeholder purchase or image URLs", () => {
