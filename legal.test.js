@@ -16,8 +16,10 @@ test("legal documents disclose current development limitations and key programme
   for (const document of [privacy, terms, commission, about]) {
     assert.match(document, /DRAFT|draft/i);
     assert.match(document, /12 December 2026/);
-    assert.match(document, /qualified legal/i);
   }
+  assert.match(privacy, /qualified counsel/i);
+  assert.match(terms, /qualified legal review/i);
+  assert.match(commission, /qualified legal and tax advisers/i);
   assert.match(privacy, /yas_session/);
   assert.match(privacy, /yas_ref/);
   assert.match(privacy, /single server process|single-process/i);
