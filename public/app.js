@@ -7,7 +7,7 @@ let adsLoaded=false;
 let catalogLoading=true;
 let catalogError=false;
 let activeCategory="For You",query="",saved=new Set(),liked=new Set();
-let authenticatedUser=null,csrfToken=null,authMode="login",savedView=false,savedLoading=false,adminProfile=null;
+let authenticatedUser=null,csrfToken=null,authMode="login",savedView=false,savedLoading=false,adminProfile=null,adminUserOffset=0;
 let appPreferences={language:"en",theme:"system",compactMode:false};
 
 const feed=document.getElementById("feed"),toast=document.getElementById("toast");
@@ -85,11 +85,12 @@ async function loadAdminProfile(){
  }catch{adminProfile=null;document.getElementById("adminDrawerLink").hidden=true;document.getElementById("adminSidebarLink").hidden=true}
 }
 function adminMessage(message){document.getElementById("adminStatus").textContent=message}
-async function loadAdminUsers(){
- const section=document.getElementById("adminUsersSection"),box=document.getElementById("adminUsers");
+async function loadAdminUsers(reset=true){
+ const section=document.getElementById("adminUsersSection"),box=document.getElementById("adminUsers"),more=document.getElementById("adminUsersMore");
  if(!adminProfile.permissions.includes("users:read")){section.hidden=true;return}
- section.hidden=false;box.replaceChildren();
- const data=await adminRequest("/api/admin/users");
+ section.hidden=false;
+ if(reset){adminUserOffset=0;box.replaceChildren()}
+ const data=await adminRequest("/api/admin/users?limit=50&offset="+adminUserOffset);
  data.users.forEach(user=>{
   const card=document.createElement("article");card.className="admin-user";
   const identity=document.createElement("div");identity.className="admin-user-identity";
@@ -112,6 +113,9 @@ async function loadAdminUsers(){
   }
   box.append(card);
  });
+ adminUserOffset+=data.users.length;
+ more.hidden=!data.pagination.hasMore;
+ more.textContent="Load more accounts ("+adminUserOffset+" of "+data.pagination.total+")";
 }
 async function loadAdminAudit(){
  const section=document.getElementById("adminAuditSection"),box=document.getElementById("adminAudit");
@@ -148,6 +152,7 @@ async function openAdminView(){
  }catch(error){adminMessage(error.message)}
 }
 document.getElementById("refreshAdmin").addEventListener("click",async()=>{await loadAdminProfile();await openAdminView()});
+document.getElementById("adminUsersMore").addEventListener("click",()=>loadAdminUsers(false));
 document.getElementById("adminAdForm").addEventListener("submit",async event=>{
  event.preventDefault();const button=event.submitter;button.disabled=true;
  try{
