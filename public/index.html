@@ -75,6 +75,16 @@
    <div class="admin-section" id="adminAdsSection" hidden><h3>Sponsored campaigns</h3><form id="adminAdForm" class="admin-ad-form"><label>Advertiser<input id="adminAdAdvertiser" maxlength="120" required></label><label>Campaign title<input id="adminAdTitle" maxlength="120" required></label><label>Description<textarea id="adminAdDescription" maxlength="500" rows="2" required></textarea></label><label>HTTPS destination URL<input id="adminAdTarget" type="url" placeholder="https://advertiser.example/offer" required></label><label>Starts at (UTC)<input id="adminAdStart" type="datetime-local" required></label><label>Ends at (UTC)<input id="adminAdEnd" type="datetime-local" required></label><button class="auth-button" type="submit">Create draft campaign</button></form><div id="adminAds" class="admin-users"></div></div>
    <div class="admin-section" id="adminAuditSection" hidden><h3>Security audit log</h3><div id="adminAudit" class="admin-audit"></div></div>
   </section>
+  <section class="legal-panel" id="legalPanel" hidden aria-labelledby="legalTitle">
+   <div class="legal-heading"><div><div class="eyebrow">TRANSPARENCY & TRUST</div><h2 id="legalTitle">About & Policies</h2><p>Read how YAS Chat works, what information it handles and how sponsored and referral activity is treated.</p></div></div>
+   <p class="legal-draft-note">These are development drafts. Operator contact details and qualified legal review are required before public launch.</p>
+   <div class="legal-link-grid">
+    <a href="/about.html"><strong>About YAS Chat</strong><span>Product discovery, messaging and development status.</span></a>
+    <a href="/privacy.html"><strong>Privacy Policy</strong><span>Account, message, cookie and activity information.</span></a>
+    <a href="/terms.html"><strong>Terms of Service</strong><span>Account rules, product information and sponsored content.</span></a>
+    <a href="/commission.html"><strong>Affiliate & Commission Policy</strong><span>Proposed 30% share and current payout limitations.</span></a>
+   </div>
+  </section>
   <section class="chat-panel" id="chatPanel" hidden aria-label="Private messages">
    <div class="chat-heading"><div><h2>Private Chat</h2><p>Messages are visible only to the two conversation participants.</p></div><button class="auth-button secondary" id="refreshChats" type="button">Refresh</button></div>
    <form id="newChatForm" class="chat-new"><label>Start a conversation by account email <input id="chatRecipient" type="email" maxlength="254" required placeholder="person@example.com"></label><button class="auth-button" type="submit">Start chat</button></form>
