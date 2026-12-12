@@ -199,6 +199,25 @@ function createAuthService(options = {}) {
     return store.users.map(user => ({ id: user.id, email: user.email, status: user.status === "disabled" ? "disabled" : "active", createdAt: user.createdAt }));
   }
 
+
+  async function findUserById(userId) {
+    if (typeof userId !== "string" || !userId) return null;
+    const store = await readStore();
+    const user = store.users.find(item => item.id === userId);
+    return user ? { id: user.id, email: user.email, status: user.status === "disabled" ? "disabled" : "active", createdAt: user.createdAt } : null;
+  }
+
+  async function listUsersPage(limit = 50, offset = 0) {
+    const safeLimit = Number.isInteger(limit) ? Math.max(1, Math.min(100, limit)) : 50;
+    const safeOffset = Number.isInteger(offset) ? Math.max(0, Math.min(1000000, offset)) : 0;
+    const store = await readStore();
+    const total = store.users.length;
+    const users = store.users.slice(safeOffset, safeOffset + safeLimit).map(user => ({
+      id: user.id, email: user.email, status: user.status === "disabled" ? "disabled" : "active", createdAt: user.createdAt
+    }));
+    return { users, pagination: { limit: safeLimit, offset: safeOffset, total, hasMore: safeOffset + users.length < total } };
+  }
+
   async function setUserStatus(userId, status) {
     if (typeof userId !== "string" || !userId || !["active", "disabled"].includes(status)) return { ok: false, code: "INVALID_ACCOUNT_STATUS" };
     return serializeMutation(async () => {
@@ -236,7 +255,7 @@ function createAuthService(options = {}) {
     return safeEqual(supplied, auth.csrfHash);
   }
 
-  return { handle, authenticate, verifyCsrf, findUserByEmail, listUsers, setUserStatus, revokeUserSessions, storeFile };
+  return { handle, authenticate, verifyCsrf, findUserByEmail, listUsers, findUserById, listUsersPage, setUserStatus, revokeUserSessions, storeFile };
 }
 
 module.exports = { createAuthService, SESSION_TTL_MS, PASSWORD_MIN };
