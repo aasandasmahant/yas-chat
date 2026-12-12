@@ -114,6 +114,19 @@ function createAdminService(options = {}) {
     });
   }
 
+
+  async function recordEvent(actorId, targetId, action, details = {}, permission = "audit:read") {
+    return serial(async () => {
+      const store = await readStore();
+      const actorRole = store.roles[actorId] || "user";
+      if (!(ROLE_PERMISSIONS[actorRole] || []).includes(permission)) return { ok: false, code: "ADMIN_PERMISSION_REQUIRED" };
+      if (targetId && targetId === store.ownerId) return { ok: false, code: "OWNER_ACCOUNT_PROTECTED" };
+      audit(store, actorId, action, targetId, details);
+      await writeStore(store);
+      return { ok: true };
+    });
+  }
+
   async function listAudit(actorId, limit = 100) {
     const store = await readStore();
     const actorRole = store.roles[actorId] || "user";
@@ -132,7 +145,7 @@ function createAdminService(options = {}) {
     return Boolean(store.ownerId);
   }
 
-  return { bootstrapOwner, getRole, permissionsFor, hasPermission, assignRole, recordAccountAction, listAudit, roleMap, isOwnerConfigured, storeFile };
+  return { bootstrapOwner, getRole, permissionsFor, hasPermission, assignRole, recordAccountAction, recordEvent, listAudit, roleMap, isOwnerConfigured, storeFile };
 }
 
 module.exports = { createAdminService, ROLE_PERMISSIONS, ASSIGNABLE_ROLES };
