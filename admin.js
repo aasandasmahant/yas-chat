@@ -107,7 +107,7 @@ function createAdminService(options = {}) {
       const store = await readStore();
       const actorRole = store.roles[actorId] || "user";
       if (!(ROLE_PERMISSIONS[actorRole] || []).includes("accounts:manage")) return { ok: false, code: "ACCOUNT_PERMISSION_REQUIRED" };
-      if (targetId === store.ownerId && action !== "owner.protected") return { ok: false, code: "OWNER_ACCOUNT_PROTECTED" };
+      if (targetId === store.ownerId) return { ok: false, code: "OWNER_ACCOUNT_PROTECTED" };
       audit(store, actorId, action, targetId, details);
       await writeStore(store);
       return { ok: true };
