@@ -77,14 +77,29 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 
 - The Home feed requests active campaigns from `GET /api/ads` and places a clearly labelled sponsored card after each five visible product records. Sponsored placements are separate from product evidence and recommendation scoring.
 - Campaign records are stored in a private, atomic JSON store. Campaigns default to draft, require an advertiser, bounded creative text, HTTPS destination, and explicit UTC start/end dates; active campaigns are served only inside their schedule.
-- The temporary campaign administration API supports list, create, activate, pause and update operations under `/api/admin/ads`. It is disabled unless the server has a `YAS_AD_ADMIN_TOKEN` secret of at least 32 characters. Send it only as the `X-YAS-Ads-Admin-Token` request header; never place it in browser code or commit it to Git.
+- Campaign administration is protected by the Owner Admin role system (Step 14), not a public or browser-exposed API key.
 - Ad clicks use a server-side campaign ID redirect, not a caller-supplied destination. Click totals are stored; no impression billing, payment collection, ad network, targeting profiles or advertiser self-service portal is connected.
 - The token-gated API is a temporary server-operator control, not the final Owner Admin. Step 14 must replace it with verified owner identity, role-based permissions, audit events, secret rotation and stronger operational controls before production advertising is enabled.
 - No campaign is fabricated or preloaded. With an empty campaign store, the Home feed displays a labelled empty sponsored placement after every five products.
 
-### Temporary ads administration
+## Step 14 — Owner Admin, role permissions and account security
 
-Set `YAS_AD_ADMIN_TOKEN` to a securely generated random value of at least 32 characters in the server environment. Example generation command: `openssl rand -hex 32`. Do not paste the generated secret into chat, the repository, frontend files or logs.
+- Owner setup is a one-time bootstrap for an already registered and signed-in account. It requires a server-side `YAS_OWNER_BOOTSTRAP_TOKEN` with at least 32 characters, the authenticated session cookie and a valid CSRF token. The first successful bootstrap becomes the single immutable owner; subsequent bootstrap attempts are rejected.
+- The owner can assign only the `admin`, `ads_manager`, `support` and ordinary `user` roles. No other account can grant roles or create another owner.
+- Permissions are checked on the server for every admin request. The browser hides admin navigation for ordinary accounts, but hiding controls is not used as an access-control boundary.
+- Owner/Admin can view a paginated account directory (50 per page, maximum 100), suspend or reactivate accounts, and revoke user sessions. Suspending an account removes its active sessions and blocks subsequent login until reactivated.
+- Role changes, account status changes, session revocations, owner bootstrap and sponsored campaign changes are written to a bounded audit log.
+- The ads administration API now requires an authenticated session, the `ads:manage` permission and CSRF validation for writes. The previous `YAS_AD_ADMIN_TOKEN` control is no longer used.
+- Account and admin records are still stored in private single-process JSON files. Before production, migrate all account, role, audit and campaign data to a transactional database with backups, multi-instance consistency, verified owner recovery, email verification, monitoring and an operational incident process.
+- The bootstrap token must be removed from the deployment environment immediately after the first successful owner setup. Do not commit it or place it in browser code.
+
+### First Owner setup (server operator)
+
+1. Generate a one-time secret on the server: `openssl rand -hex 32`.
+2. Set that value as `YAS_OWNER_BOOTSTRAP_TOKEN` in the server environment and restart the service.
+3. Register/sign in to the intended owner account and obtain its current CSRF token.
+4. Send the one-time `POST /api/admin/bootstrap-owner` request with the signed-in session cookie, `X-YAS-Owner-Bootstrap-Token` header and JSON body `{"csrfToken":"<current-csrf-token>"}`.
+5. After a successful response, remove `YAS_OWNER_BOOTSTRAP_TOKEN` from the environment and restart the service. The owner assignment remains in the private admin store.
 
 ## Production status
 

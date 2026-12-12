@@ -2,7 +2,7 @@ name: YAS Chat CI
 
 on:
   push:
-    branches: [main, step-2-product-catalog-api, step-4-security-hardening, step-12-affiliate-referral, step-13-sponsored-ads-admin]
+    branches: [main, step-2-product-catalog-api, step-4-security-hardening, step-12-affiliate-referral, step-13-sponsored-ads-admin, step-14-owner-admin-security]
   pull_request:
     branches: [main]
 
@@ -20,6 +20,10 @@ jobs:
           node-version: 22
       - run: node --check server.js
       - run: node --check ads.js
+      - run: node --check admin.js
+      - run: node --check admin-api.test.js
+      - run: node --check admin.test.js
+      - run: node --check auth-admin.test.js
       - run: node --check ads-api.test.js
       - run: node --check public/app.js
       - run: node --check public/i18n.js

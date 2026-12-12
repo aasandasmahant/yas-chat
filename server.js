@@ -12,6 +12,7 @@ const { evaluateRecommendation } = require("./product-recommendations");
 const { searchCatalogue, createProviderRegistry } = require("./product-discovery");
 const { createAffiliateService } = require("./affiliate");
 const { createAdsService } = require("./ads");
+const { createAdminService } = require("./admin");
 
 const ROOT = __dirname;
 const DEFAULT_DATA_FILE = path.join(ROOT, "data", "products.json");
@@ -115,6 +116,7 @@ function createServer(options = {}) {
   const preferences = createPreferencesService({ storeFile: options.preferencesStoreFile });
   const affiliate = createAffiliateService({ storeFile: options.affiliateStoreFile });
   const ads = createAdsService({ storeFile: options.adsStoreFile });
+  const admin = createAdminService({ storeFile: options.adminStoreFile });
   const chatSendAttempts = new Map();
   const chatCreateAttempts = new Map();
   const providerRegistry = options.providerRegistry || createProviderRegistry({
@@ -294,28 +296,93 @@ function createServer(options = {}) {
         return;
       }
 
-      const adminAdsRoute = pathname.match(/^\/api\/admin\/ads(?:\/([0-9a-f-]{36}))?$/i);
-      if (adminAdsRoute) {
-        const configuredToken = process.env.YAS_AD_ADMIN_TOKEN || "";
-        if (configuredToken.length < 32) return sendJson(res, 503, { ok: false, code: "ADS_ADMIN_NOT_CONFIGURED" });
-        const suppliedToken = req.headers["x-yas-ads-admin-token"];
-        const expected = Buffer.from(configuredToken);
-        const supplied = Buffer.from(typeof suppliedToken === "string" ? suppliedToken : "");
-        if (expected.length !== supplied.length || !require("node:crypto").timingSafeEqual(expected, supplied)) {
-          return sendJson(res, 401, { ok: false, code: "ADMIN_AUTHENTICATION_REQUIRED" });
-        }
+      if (pathname === "/api/admin/bootstrap-owner") {
+        if (req.method !== "POST") return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
         (async () => {
-          if (req.method === "GET" && !adminAdsRoute[1]) return sendJson(res, 200, { ok: true, campaigns: await ads.listAdmin() });
-          if (req.method === "POST" && !adminAdsRoute[1]) {
-            const input = await readRequestBody(req), result = await ads.create(input);
-            return sendJson(res, result.ok ? 201 : 400, result.ok ? result : { ok: false, code: result.code });
+          const auth = await authService.authenticate(readSessionCookie(req.headers.cookie));
+          if (!auth) return sendJson(res, 401, { ok: false, code: "AUTHENTICATION_REQUIRED" });
+          const input = await readRequestBody(req);
+          if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+          const result = await admin.bootstrapOwner(auth.user.id, req.headers["x-yas-owner-bootstrap-token"], process.env.YAS_OWNER_BOOTSTRAP_TOKEN || "");
+          return sendJson(res, result.ok ? 201 : result.code === "OWNER_ALREADY_CONFIGURED" ? 409 : 403, result);
+        })().catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "OWNER_BOOTSTRAP_UNAVAILABLE" }); });
+        return;
+      }
+
+      if (pathname.startsWith("/api/admin/")) {
+        (async () => {
+          const auth = await authService.authenticate(readSessionCookie(req.headers.cookie));
+          if (!auth) return sendJson(res, 401, { ok: false, code: "AUTHENTICATION_REQUIRED" });
+          const adminPath = pathname.slice("/api/admin/".length);
+          const adsAdminMatch = adminPath.match(/^ads(?:\/([0-9a-f-]{36}))?$/i);
+          if (adsAdminMatch) {
+            if (!await admin.hasPermission(auth.user.id, "ads:manage")) return sendJson(res, 403, { ok: false, code: "ADMIN_PERMISSION_REQUIRED" });
+            if (req.method === "GET" && !adsAdminMatch[1]) return sendJson(res, 200, { ok: true, campaigns: await ads.listAdmin() });
+            if (req.method === "POST" && !adsAdminMatch[1]) {
+              const input = await readRequestBody(req);
+              if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+              delete input.csrfToken;
+              const result = await ads.create(input);
+              if (result.ok) await admin.recordEvent(auth.user.id, result.campaign.id, "ads.campaign.created", { status: result.campaign.status }, "ads:manage");
+              return sendJson(res, result.ok ? 201 : 400, result.ok ? result : { ok: false, code: result.code });
+            }
+            if (req.method === "PATCH" && adsAdminMatch[1]) {
+              const input = await readRequestBody(req);
+              if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+              delete input.csrfToken;
+              const result = await ads.update(adsAdminMatch[1], input);
+              if (result.ok) await admin.recordEvent(auth.user.id, result.campaign.id, "ads.campaign.updated", { status: result.campaign.status }, "ads:manage");
+              return sendJson(res, result.ok ? 200 : result.code === "CAMPAIGN_NOT_FOUND" ? 404 : 400, result.ok ? result : { ok: false, code: result.code });
+            }
+            return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
           }
-          if (req.method === "PATCH" && adminAdsRoute[1]) {
-            const input = await readRequestBody(req), result = await ads.update(adminAdsRoute[1], input);
-            return sendJson(res, result.ok ? 200 : result.code === "CAMPAIGN_NOT_FOUND" ? 404 : 400, result.ok ? result : { ok: false, code: result.code });
+          if (adminPath === "me" && req.method === "GET") {
+            const profile = await admin.permissionsFor(auth.user.id);
+            return sendJson(res, 200, { ok: true, ...profile });
           }
-          return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
-        })().catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "ADS_ADMIN_UNAVAILABLE" }); });
+          if (adminPath === "users" && req.method === "GET") {
+            if (!await admin.hasPermission(auth.user.id, "users:read")) return sendJson(res, 403, { ok: false, code: "ADMIN_PERMISSION_REQUIRED" });
+            const limit = Number(requestUrl.searchParams.get("limit") || "50");
+            const offset = Number(requestUrl.searchParams.get("offset") || "0");
+            if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 1000000) return sendJson(res, 400, { ok: false, code: "INVALID_USER_PAGE" });
+            const [page, roles] = await Promise.all([authService.listUsersPage(limit, offset), admin.roleMap()]);
+            return sendJson(res, 200, { ok: true, users: page.users.map(user => ({ ...user, role: roles[user.id] || "user" })), pagination: page.pagination });
+          }
+          if (adminPath === "audit" && req.method === "GET") {
+            const limit = Number(requestUrl.searchParams.get("limit") || "100");
+            if (!Number.isInteger(limit) || limit < 1 || limit > 200) return sendJson(res, 400, { ok: false, code: "INVALID_AUDIT_LIMIT" });
+            const result = await admin.listAudit(auth.user.id, limit);
+            return sendJson(res, result.ok ? 200 : 403, result);
+          }
+          const userMatch = adminPath.match(/^users\/([0-9a-f-]{36})\/(role|status|sessions)$/i);
+          if (userMatch) {
+            const targetId = userMatch[1], action = userMatch[2];
+            if (req.method !== "PATCH" && !(req.method === "POST" && action === "sessions")) return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+            const input = await readRequestBody(req);
+            if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+            if (action === "role") {
+              if (!await admin.hasPermission(auth.user.id, "roles:manage")) return sendJson(res, 403, { ok: false, code: "ADMIN_PERMISSION_REQUIRED" });
+              if (!await authService.findUserById(targetId)) return sendJson(res, 404, { ok: false, code: "USER_NOT_FOUND" });
+              const result = await admin.assignRole(auth.user.id, targetId, input.role);
+              return sendJson(res, result.ok ? 200 : 403, result);
+            }
+            if (action === "status") {
+              if (!await admin.hasPermission(auth.user.id, "accounts:manage")) return sendJson(res, 403, { ok: false, code: "ADMIN_PERMISSION_REQUIRED" });
+              if (await admin.getRole(targetId) === "owner") return sendJson(res, 403, { ok: false, code: "OWNER_ACCOUNT_PROTECTED" });
+              const result = await authService.setUserStatus(targetId, input.status);
+              if (!result.ok) return sendJson(res, result.code === "USER_NOT_FOUND" ? 404 : 400, result);
+              await admin.recordAccountAction(auth.user.id, targetId, "account.status.changed", { status: result.status, revokedSessions: result.revokedSessions });
+              return sendJson(res, 200, result);
+            }
+            if (!await admin.hasPermission(auth.user.id, "accounts:manage")) return sendJson(res, 403, { ok: false, code: "ADMIN_PERMISSION_REQUIRED" });
+            if (await admin.getRole(targetId) === "owner") return sendJson(res, 403, { ok: false, code: "OWNER_ACCOUNT_PROTECTED" });
+            const result = await authService.revokeUserSessions(targetId);
+            if (!result.ok) return sendJson(res, 404, result);
+            await admin.recordAccountAction(auth.user.id, targetId, "account.sessions.revoked", { revokedSessions: result.revokedSessions });
+            return sendJson(res, 200, result);
+          }
+          return sendJson(res, 404, { ok: false, code: "ADMIN_ROUTE_NOT_FOUND" });
+        })().catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "ADMIN_SERVICE_UNAVAILABLE" }); });
         return;
       }
 

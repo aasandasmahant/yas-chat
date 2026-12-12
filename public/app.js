@@ -7,7 +7,7 @@ let adsLoaded=false;
 let catalogLoading=true;
 let catalogError=false;
 let activeCategory="For You",query="",saved=new Set(),liked=new Set();
-let authenticatedUser=null,csrfToken=null,authMode="login",savedView=false,savedLoading=false;
+let authenticatedUser=null,csrfToken=null,authMode="login",savedView=false,savedLoading=false,adminProfile=null,adminUserOffset=0;
 let appPreferences={language:"en",theme:"system",compactMode:false};
 
 const feed=document.getElementById("feed"),toast=document.getElementById("toast");
@@ -34,7 +34,7 @@ async function loadPreferences(){
  document.getElementById("preferencesStatus").textContent=authenticatedUser?"Your preferences are saved to your YAS Chat account.":"Sign in to sync preferences across devices. Your language choice is saved on this device meanwhile.";
 }
 function showLanguageView(){
- document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=false;
+ document.getElementById("adminPanel").hidden=true;document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=false;
  for(const selector of [".welcome","#accountPanel","#categories",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
  document.getElementById("languagePanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -59,6 +59,7 @@ document.getElementById("preferencesForm").addEventListener("submit",async e=>{
 function authFeedback(message){document.getElementById("authFeedback").textContent=message}
 function updateAccountUI(){
  const referralPanel=document.getElementById("referralPanel");if(referralPanel)referralPanel.hidden=!authenticatedUser;
+ if(!authenticatedUser){adminProfile=null;document.getElementById("adminDrawerLink").hidden=true;document.getElementById("adminSidebarLink").hidden=true;}
  const heading=document.getElementById("accountHeading"),status=document.getElementById("accountStatus"),form=document.getElementById("authForm"),logout=document.getElementById("logoutButton");
  if(authenticatedUser){heading.textContent="Signed in";status.textContent="Account: "+authenticatedUser.email+" · Saved products are private to this account.";form.hidden=true;logout.hidden=false;document.getElementById("authMode").hidden=true}
  else{heading.textContent="Your YAS Chat account";status.textContent="Sign in to keep your saved products private across sessions.";form.hidden=false;logout.hidden=true;document.getElementById("authMode").hidden=false;document.getElementById("authMode").textContent=authMode==="login"?"Create account":"Already have an account? Sign in"}
@@ -69,6 +70,98 @@ async function authRequest(path,body){
  if(!response.ok)throw new Error(payload.code||"REQUEST_FAILED");
  return payload;
 }
+
+async function adminRequest(path,method="GET",payload){
+ const response=await fetch(path,{method,credentials:"same-origin",headers:{"Accept":"application/json",...(payload?{"Content-Type":"application/json"}:{})},...(payload?{body:JSON.stringify({...payload,csrfToken})}:{})});
+ const data=await response.json().catch(()=>({ok:false,code:"INVALID_SERVER_RESPONSE"}));
+ if(!response.ok)throw new Error(data.code||"ADMIN_REQUEST_FAILED");return data;
+}
+async function loadAdminProfile(){
+ if(!authenticatedUser){adminProfile=null;return}
+ try{
+  const data=await adminRequest("/api/admin/me");adminProfile=data;
+  const visible=Array.isArray(data.permissions)&&data.permissions.length>0;
+  document.getElementById("adminDrawerLink").hidden=!visible;document.getElementById("adminSidebarLink").hidden=!visible;
+ }catch{adminProfile=null;document.getElementById("adminDrawerLink").hidden=true;document.getElementById("adminSidebarLink").hidden=true}
+}
+function adminMessage(message){document.getElementById("adminStatus").textContent=message}
+async function loadAdminUsers(reset=true){
+ const section=document.getElementById("adminUsersSection"),box=document.getElementById("adminUsers"),more=document.getElementById("adminUsersMore");
+ if(!adminProfile.permissions.includes("users:read")){section.hidden=true;return}
+ section.hidden=false;
+ if(reset){adminUserOffset=0;box.replaceChildren()}
+ const data=await adminRequest("/api/admin/users?limit=50&offset="+adminUserOffset);
+ data.users.forEach(user=>{
+  const card=document.createElement("article");card.className="admin-user";
+  const identity=document.createElement("div");identity.className="admin-user-identity";
+  const email=document.createElement("strong");email.textContent=user.email;
+  const meta=document.createElement("small");meta.textContent="Account: "+user.status+" · Role: "+user.role;
+  identity.append(email,meta);card.append(identity);
+  if(adminProfile.permissions.includes("roles:manage")&&user.role!=="owner"){
+   const select=document.createElement("select");select.setAttribute("aria-label","Role for "+user.email);
+   ["user","admin","ads_manager","support"].forEach(role=>{const option=document.createElement("option");option.value=role;option.textContent=role;option.selected=role===user.role;select.append(option)});
+   const save=document.createElement("button");save.type="button";save.className="action";save.textContent="Save role";
+   save.addEventListener("click",async()=>{save.disabled=true;try{await adminRequest("/api/admin/users/"+encodeURIComponent(user.id)+"/role","PATCH",{role:select.value});adminMessage("Role updated for "+user.email);await loadAdminUsers();await loadAdminAudit()}catch(error){adminMessage(error.message)}finally{save.disabled=false}});
+   card.append(select,save);
+  }
+  if(adminProfile.permissions.includes("accounts:manage")&&user.role!=="owner"){
+   const status=document.createElement("button");status.type="button";status.className="action";status.textContent=user.status==="disabled"?"Reactivate account":"Suspend account";
+   status.addEventListener("click",async()=>{status.disabled=true;try{await adminRequest("/api/admin/users/"+encodeURIComponent(user.id)+"/status","PATCH",{status:user.status==="disabled"?"active":"disabled"});adminMessage("Account status updated for "+user.email);await loadAdminUsers();await loadAdminAudit()}catch(error){adminMessage(error.message)}finally{status.disabled=false}});
+   const revoke=document.createElement("button");revoke.type="button";revoke.className="action";revoke.textContent="Revoke sessions";
+   revoke.addEventListener("click",async()=>{revoke.disabled=true;try{const result=await adminRequest("/api/admin/users/"+encodeURIComponent(user.id)+"/sessions","POST",{});adminMessage("Revoked "+result.revokedSessions+" session(s) for "+user.email);await loadAdminAudit()}catch(error){adminMessage(error.message)}finally{revoke.disabled=false}});
+   card.append(status,revoke);
+  }
+  box.append(card);
+ });
+ adminUserOffset+=data.users.length;
+ more.hidden=!data.pagination.hasMore;
+ more.textContent="Load more accounts ("+adminUserOffset+" of "+data.pagination.total+")";
+}
+async function loadAdminAudit(){
+ const section=document.getElementById("adminAuditSection"),box=document.getElementById("adminAudit");
+ if(!adminProfile.permissions.includes("audit:read")){section.hidden=true;return}
+ section.hidden=false;box.replaceChildren();
+ const data=await adminRequest("/api/admin/audit?limit=100");
+ if(!data.events.length){box.textContent="No administrative actions recorded yet.";return}
+ data.events.forEach(event=>{const row=document.createElement("div");row.className="admin-audit-row";const action=document.createElement("strong");action.textContent=event.action;const detail=document.createElement("small");detail.textContent=new Date(event.createdAt).toLocaleString()+" · target "+(event.targetId||"system");row.append(action,detail);box.append(row)});
+}
+async function loadAdminAds(){
+ const section=document.getElementById("adminAdsSection"),box=document.getElementById("adminAds");
+ if(!adminProfile.permissions.includes("ads:manage")){section.hidden=true;return}
+ section.hidden=false;box.replaceChildren();
+ const data=await adminRequest("/api/admin/ads");
+ if(!data.campaigns.length){box.textContent="No campaigns yet. New campaigns start as drafts.";return}
+ data.campaigns.forEach(campaign=>{
+  const row=document.createElement("article");row.className="admin-user";
+  const title=document.createElement("strong");title.textContent=campaign.title+" · "+campaign.advertiser;
+  const meta=document.createElement("small");meta.textContent=campaign.status+" · "+campaign.clicks+" clicks · ends "+campaign.endsAt;
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="action";toggle.textContent=campaign.status==="active"?"Pause":"Activate";
+  toggle.addEventListener("click",async()=>{toggle.disabled=true;try{await adminRequest("/api/admin/ads/"+encodeURIComponent(campaign.id),"PATCH",{status:campaign.status==="active"?"paused":"active"});adminMessage("Campaign status updated.");await loadAdminAds();await loadAdminAudit()}catch(error){adminMessage(error.message)}finally{toggle.disabled=false}});
+  row.append(title,meta,toggle);box.append(row);
+ });
+}
+async function openAdminView(){
+ document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=true;document.getElementById("adminPanel").hidden=false;
+ for(const selector of [".welcome","#accountPanel","#categories",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
+ if(!authenticatedUser){adminMessage("Sign in with an authorised administrator account.");return}
+ try{
+  if(!adminProfile)await loadAdminProfile();
+  if(!adminProfile||!adminProfile.permissions.length){adminMessage("This account does not have administrator permissions.");return}
+  adminMessage("Signed in with role: "+adminProfile.role);
+  await Promise.all([loadAdminUsers(),loadAdminAds(),loadAdminAudit()]);
+ }catch(error){adminMessage(error.message)}
+}
+document.getElementById("refreshAdmin").addEventListener("click",async()=>{await loadAdminProfile();await openAdminView()});
+document.getElementById("adminUsersMore").addEventListener("click",()=>loadAdminUsers(false));
+document.getElementById("adminAdForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=event.submitter;button.disabled=true;
+ try{
+  const starts=new Date(document.getElementById("adminAdStart").value),ends=new Date(document.getElementById("adminAdEnd").value);
+  if(!Number.isFinite(starts.getTime())||!Number.isFinite(ends.getTime()))throw new Error("Enter valid campaign dates.");
+  await adminRequest("/api/admin/ads","POST",{advertiser:document.getElementById("adminAdAdvertiser").value.trim(),title:document.getElementById("adminAdTitle").value.trim(),description:document.getElementById("adminAdDescription").value.trim(),targetUrl:document.getElementById("adminAdTarget").value.trim(),startsAt:starts.toISOString(),endsAt:ends.toISOString()});
+  event.target.reset();adminMessage("Draft campaign created. Activate it when ready.");await loadAdminAds();await loadAdminAudit();
+ }catch(error){adminMessage(error.message)}finally{button.disabled=false}
+});
 async function loadReferralProfile(){
  if(!authenticatedUser)return;
  const status=document.getElementById("referralStatus");
@@ -82,13 +175,13 @@ async function loadSaved(){
  finally{savedLoading=false;renderFeed()}
 }
 async function bootstrapSession(){
- try{const me=await fetch("/api/auth/me",{headers:{"Accept":"application/json"},credentials:"same-origin"});if(!me.ok)throw new Error("SIGNED_OUT");const payload=await me.json();authenticatedUser=payload.user;const fresh=await authRequest("/api/auth/csrf",{});csrfToken=fresh.csrfToken;updateAccountUI();await loadReferralProfile();await loadSaved();await loadPreferences()}
+ try{const me=await fetch("/api/auth/me",{headers:{"Accept":"application/json"},credentials:"same-origin"});if(!me.ok)throw new Error("SIGNED_OUT");const payload=await me.json();authenticatedUser=payload.user;const fresh=await authRequest("/api/auth/csrf",{});csrfToken=fresh.csrfToken;updateAccountUI();await loadAdminProfile();await loadReferralProfile();await loadSaved();await loadPreferences()}
  catch{authenticatedUser=null;csrfToken=null;readLocalPreferences();updateAccountUI();applyPreferences();renderFeed()}
 }
 document.getElementById("authMode").addEventListener("click",()=>{authMode=authMode==="login"?"register":"login";document.getElementById("authPassword").setAttribute("autocomplete",authMode==="login"?"current-password":"new-password");document.getElementById("authSubmit").textContent=authMode==="login"?"Sign in":"Create account";updateAccountUI();authFeedback("")});
 document.getElementById("authForm").addEventListener("submit",async event=>{
  event.preventDefault();const button=document.getElementById("authSubmit");button.disabled=true;authFeedback("Please wait…");
- try{const payload=await authRequest("/api/auth/"+authMode,{email:document.getElementById("authEmail").value,password:document.getElementById("authPassword").value});authenticatedUser=payload.user;csrfToken=payload.csrfToken;document.getElementById("authPassword").value="";updateAccountUI();authFeedback("Account session ready.");await loadReferralProfile();await loadSaved();await loadPreferences()}
+ try{const payload=await authRequest("/api/auth/"+authMode,{email:document.getElementById("authEmail").value,password:document.getElementById("authPassword").value});authenticatedUser=payload.user;csrfToken=payload.csrfToken;document.getElementById("authPassword").value="";updateAccountUI();authFeedback("Account session ready.");await loadAdminProfile();await loadReferralProfile();await loadSaved();await loadPreferences()}
  catch(error){authFeedback(error.message==="PASSWORD_POLICY_FAILED"?"Use a password between 12 and 256 characters.":error.message==="ACCOUNT_ALREADY_EXISTS"?"An account with this email already exists.":error.message==="INVALID_CREDENTIALS"?"Email or password is incorrect.":error.message==="AUTH_RATE_LIMITED"?"Too many attempts. Please try again later.":error.message)}
  finally{button.disabled=false}
 });
@@ -165,7 +258,7 @@ async function chatRequest(path,method="GET",payload){
  if(!response.ok)throw new Error(data.code||"CHAT_REQUEST_FAILED");return data;
 }
 function showChatView(show){
- document.getElementById("languagePanel").hidden=true;
+ document.getElementById("adminPanel").hidden=true;document.getElementById("languagePanel").hidden=true;
  document.getElementById("accountPanel").hidden=false;
  document.getElementById("chatPanel").hidden=!show;
  document.getElementById("categories").hidden=show;
@@ -221,7 +314,7 @@ async function openChatView(){
  await loadConversations();
 }
 
-document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.nav;closeDrawer();dots.classList.remove("open");if(page==="chat"){openChatView()}else if(page==="language"||page==="settings"){showLanguageView()}else if(page==="home"){showChatView(false);document.getElementById("languagePanel").hidden=true;savedView=false;activeCategory="For You";renderCategories();renderFeed()}else if(page==="saved"){showChatView(false);savedView=true;loadSaved();notify("Showing your account saved products")}else if(page==="profile"){showChatView(false);document.getElementById("accountPanel").scrollIntoView({behavior:"smooth",block:"center"})}else notify(page==="chat"?"Chat screen is planned for Step 7.":page==="saved"?"Saved items are demo-session only until accounts and database are connected.":page==="profile"?"User profile will be implemented with authentication.":page==="language"?"Choose your preferred language.":page==="legal"?"Privacy Policy, Terms and Commission Policy are planned for Step 12.":page==="about"?"YAS Chat — global product discovery and messaging platform.":page==="report"?"Report workflow will be connected with moderation and support.":"This section will be implemented in its dedicated step.")}));
+document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.nav;closeDrawer();dots.classList.remove("open");if(page==="chat"){openChatView()}else if(page==="admin"){openAdminView()}else if(page==="language"||page==="settings"){showLanguageView()}else if(page==="home"){showChatView(false);document.getElementById("languagePanel").hidden=true;savedView=false;activeCategory="For You";renderCategories();renderFeed()}else if(page==="saved"){showChatView(false);savedView=true;loadSaved();notify("Showing your account saved products")}else if(page==="profile"){showChatView(false);document.getElementById("accountPanel").scrollIntoView({behavior:"smooth",block:"center"})}else notify(page==="chat"?"Chat screen is planned for Step 7.":page==="saved"?"Saved items are demo-session only until accounts and database are connected.":page==="profile"?"User profile will be implemented with authentication.":page==="language"?"Choose your preferred language.":page==="legal"?"Privacy Policy, Terms and Commission Policy are planned for Step 12.":page==="about"?"YAS Chat — global product discovery and messaging platform.":page==="report"?"Report workflow will be connected with moderation and support.":"This section will be implemented in its dedicated step.")}));
 document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{savedView=false;activeCategory=b.dataset.category;renderCategories();loadCatalog();closeDrawer()}));
 readLocalPreferences();applyPreferences();renderCategories();updateAccountUI();showChatView(false);document.getElementById("languagePanel").hidden=true;loadCatalog();bootstrapSession();
 })();
