@@ -100,6 +100,7 @@ function normalizeAuthorizedProduct(input, source) {
       ? { description: cleanText(input.description, LIMITS.description) } : {}),
     ...(productUrl ? { buyUrl: productUrl } : {}),
     ...(imageUrl ? { imageUrl } : {}),
+    ...(input.trending === true ? { trending: true } : {}),
     ...(Number.isFinite(originalPrice) && originalPrice > price ? { originalPrice } : {}),
     ...(Number.isFinite(timestamp) ? { updatedAt: new Date(timestamp).toISOString() } : {}),
     ...normalizeIdentity(input, source),

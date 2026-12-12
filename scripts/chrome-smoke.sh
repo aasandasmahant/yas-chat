@@ -51,7 +51,7 @@ grep -q '"products":\[\]' <<<"$DISCOVERY"
   --dump-dom "http://127.0.0.1:$PORT/" >"$DOM_FILE" 2>"$CHROME_LOG"
 
 grep -q "Discover better. Decide smarter." "$DOM_FILE"
-grep -q "No verified products are available yet." "$DOM_FILE"
+grep -q "No verified products match this category and price filter yet." "$DOM_FILE"
 grep -q 'href="/styles.css"' "$DOM_FILE"
 grep -q 'src="/app.js"' "$DOM_FILE"
 grep -q 'src="/i18n.js"' "$DOM_FILE"

@@ -61,3 +61,23 @@ html[dir="rtl"] .menu{right:auto;left:0}
 /* Step 14 — role-aware Owner Admin workspace */
 .admin-panel{padding:18px 0 36px;min-width:0}.admin-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}.admin-heading h2{margin:4px 0;font-size:24px}.admin-heading p{margin:0;color:var(--muted);font-size:12px}.admin-section{margin:18px 0;padding:15px;background:var(--panel);border:1px solid var(--line);border-radius:14px}.admin-section h3{margin:0 0 12px;font-size:15px}.admin-users{display:grid;gap:9px}.admin-user{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}.admin-user-identity{display:grid;gap:3px;flex:1;min-width:170px}.admin-user-identity strong,.admin-user>strong{font-size:12px;overflow-wrap:anywhere}.admin-user small,.admin-audit-row small{font-size:10px;color:var(--muted)}.admin-user select,.admin-ad-form input,.admin-ad-form textarea{max-width:100%;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:#0b1322;color:var(--text)}.admin-ad-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.admin-ad-form label{display:grid;gap:5px;font-size:11px;color:var(--muted)}.admin-ad-form label:nth-child(3),.admin-ad-form label:nth-child(4),.admin-ad-form button{grid-column:1/-1}.admin-ad-form textarea{resize:vertical}.admin-audit{display:grid;gap:8px}.admin-audit-row{display:grid;gap:3px;padding:9px;border-bottom:1px solid var(--line)}.admin-audit-row strong{font-size:11px;overflow-wrap:anywhere}
 @media(max-width:560px){.admin-ad-form{grid-template-columns:1fr}.admin-ad-form label:nth-child(3),.admin-ad-form label:nth-child(4),.admin-ad-form button{grid-column:auto}.admin-user{align-items:flex-start}.admin-user button{font-size:10px}}
+
+/* Product-first vertical discovery feed with Shorts-like upward scrolling cards. */
+.price-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.price-filters>span{font-size:12px;font-weight:800}
+.price-filter-options{display:flex;gap:6px;flex-wrap:wrap}
+.price-filter{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:20px;padding:7px 13px;font-size:11px}
+.price-filter.active{background:#472a31;border-color:#a64c4c;color:#ffe0d8}
+.price-filters small{width:100%;font-size:10px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:760px;margin-inline:auto}
+.product{width:100%;border-radius:18px}
+.visual{height:auto;aspect-ratio:4/3;max-height:520px;padding:0;overflow:hidden;background:#111a2a}
+.product-image{width:100%;height:100%;object-fit:contain;display:block;padding:12px}
+.visual-placeholder{max-width:80%}
+.product-body{padding:15px}
+.product h3{font-size:18px}
+.description{font-size:13px;min-height:0}
+.metadata{font-size:11px}
+.actions .action{font-size:11px;padding:8px 11px}
+@media(max-width:760px){.grid{max-width:620px;gap:14px}.visual{aspect-ratio:4/5;max-height:62vh}.product-image{object-fit:contain;padding:10px}.product-body{padding:13px}.product h3{font-size:17px}}
+@media(min-width:1100px){.grid{grid-template-columns:minmax(0,1fr);max-width:760px}.visual{height:auto;aspect-ratio:4/3}}
