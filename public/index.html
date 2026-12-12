@@ -24,15 +24,15 @@
  <button class="side-link" data-nav="settings" data-i18n="settings"><span>⚙</span>Settings</button>
  <button class="side-link" data-nav="help" data-i18n="help"><span>?</span>Help & Support</button>
  <button class="side-link" data-nav="legal" data-i18n="legal"><span>▧</span>Privacy & Terms</button>
+ <button class="side-link" data-nav="report"><span>⚑</span>Report a Problem</button>
+ <button class="side-link" data-nav="about"><span>ⓘ</span>About YAS Chat</button>
 </aside>
 <header class="topbar">
  <button class="iconbtn" id="menuBtn" aria-label="Open navigation">☰</button>
  <div class="logo" aria-label="YAS Chat logo">Y</div><div class="brand">YAS Chat<small>DISCOVER • CONNECT</small></div>
  <div class="grow"></div>
  <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search products" aria-label="Search products" data-i18n-placeholder="search"></label>
- <div class="top-actions"><button class="iconbtn" id="dotsBtn" aria-label="More options">⋮</button><div class="menu" id="dotsMenu">
- <button data-nav="settings">⚙ Settings</button><button data-nav="language">文 Language</button><button data-nav="help">? Help & Support</button><button data-nav="report">⚑ Report a Problem</button><button data-nav="about">ⓘ About YAS Chat</button>
- </div></div>
+
 </header>
 <div class="shell">
  <aside class="sidebar">
@@ -106,6 +106,7 @@
    <p class="language-note" data-i18n="translationNote">Interface translations cover core navigation and common labels. Product descriptions and user messages remain in their original language; automatic message translation is not enabled.</p>
   </section>
   <nav class="categorybar" id="categories" aria-label="Product categories"></nav>
+  <section class="price-filters" id="priceFilters" aria-label="Product price filter"><span>Price</span><div class="price-filter-options"><button type="button" class="price-filter active" data-price-band="all" aria-pressed="true">All</button><button type="button" class="price-filter" data-price-band="low" aria-pressed="false">Low</button><button type="button" class="price-filter" data-price-band="medium" aria-pressed="false">Medium</button><button type="button" class="price-filter" data-price-band="high" aria-pressed="false">High</button></div><small>Price bands are relative within each currency in the currently loaded results.</small></section>
   <div class="feed-head"><div><h2 id="feedTitle" data-i18n="feedTitle">Recommended discovery</h2><p id="feedCount">Loading verified product catalogue…</p></div><span class="sort-label" data-i18n="evidence">Evidence-first</span></div>
   <section class="grid" id="feed" aria-label="Product feed"></section>
   <p class="disclaimer">Catalogue integrity: products and offer details appear only when supplied by authorised sources. The current catalogue may be empty; no prices, ratings, sellers or recommendations are invented.</p>
