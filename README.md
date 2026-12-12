@@ -14,7 +14,7 @@ YAS Chat is a product-discovery, shopping-intelligence and messaging platform. I
 - Catalogue query supports text search, category filtering and bounded pagination.
 - Read-only product endpoints reject writes; invalid product IDs and invalid query values are rejected.
 - Step 4 adds restrictive browser security headers, safe static path decoding, real-path containment checks (including symlinks), bounded request targets and fail-closed health reporting.
-- Sponsored placements are labelled separately; ad inventory and billing are not connected.
+- Sponsored campaign inventory can render clearly labelled placements after every five visible products; no ad network or advertiser billing is connected.
 - Step 5 adds a minimal account/session foundation: email registration, scrypt password hashes, random opaque sessions stored as SHA-256 hashes, HttpOnly SameSite cookies, CSRF-token protected writes/logout, bounded JSON request bodies and per-IP authentication throttling.
 - Step 5D adds `POST /api/auth/csrf` to rotate and return a fresh CSRF token for an existing authenticated session after a page reload; old CSRF tokens are invalidated.
 - Step 5B adds authenticated private saved-product endpoints: list, save, duplicate-safe save and remove. Each record is scoped to the authenticated user; only catalogue product IDs are accepted, and cookie-authenticated writes require the session CSRF token.
@@ -111,11 +111,30 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 - A proposed USD $10 equivalent payout threshold is documented as not active. No production affiliate partner, payment processor, withdrawal or payout service is connected.
 - All policy pages are explicitly marked as drafts requiring operator contact details and qualified legal review before public launch. They do not claim legal compliance or create a current payout promise.
 
+## Step 16 — integration, security, performance and deployment baseline
+
+- Adds a truthful `GET /api/health` readiness report. It reports the active catalogue count, single-process JSON storage mode, disconnected provider/payment/ad integrations and explicit production blockers. A live process is not represented as production-ready.
+- Adds bounded HTTP header/request/socket timeouts, a maximum header count and graceful SIGTERM/SIGINT connection draining.
+- Adds optional trusted-proxy client address handling, disabled by default. It is enabled in the staging compose template only because the app binds to loopback and Nginx overwrites `X-Forwarded-For`.
+- Adds HSTS only when `NODE_ENV=production` and `YAS_TRUST_PROXY_TLS=1` are both set behind a correctly configured HTTPS reverse proxy.
+- Adds a minimal Node 22 non-root container, read-only container filesystem, dropped Linux capabilities, no-new-privileges, loopback-only port binding and a persistent private-data volume.
+- Adds an Nginx TLS reverse-proxy example, environment template, Docker Compose staging profile and VPS operations guide.
+- Extends CI tests for health disclosure, trusted-proxy behaviour, HTTP timeouts, Docker hardening templates, policy pages and the headless Chrome Home Screen.
+- The deployment template is for single-instance staging/demo only. No VPS was provisioned or deployed by this change.
+
+### Staging deployment
+
+See [VPS staging deployment guide](deploy/README.md). Copy `.env.example` to `.env`, configure the one-time owner bootstrap secret on the VPS, then run `docker compose up -d --build`. The app binds to `127.0.0.1:3000` for Nginx and should not be exposed directly to the public internet.
+
+### Production launch blockers
+
+The health endpoint intentionally returns `productionReady: false`. Before real public launch, replace all private JSON stores with a transactional database; add email verification, password recovery, MFA/owner recovery and deletion workflows; complete legal review; connect and verify real product, affiliate, payment and advertising providers; implement backups, monitoring, abuse response and load testing; and complete independent security and Android-device testing. Do not treat the staging container as a production-ready service.
+
 ## Production status
 
-The account store is a local JSON file intended only for a single-process development baseline. It is not suitable for multi-instance deployment, high concurrency, or production personal-data storage; migrate to a transactional database and add email verification, password reset, account recovery, session management/revocation UI, and operational monitoring before launch.
+Account, session, message, preference, referral, campaign and admin data are stored in private JSON files for a single-process development baseline. This is not suitable for multi-instance deployment, high concurrency or production personal-data storage. A containerised single-instance staging profile is available, but the health endpoint correctly reports that the system is not production-ready.
 
-This is an early development build, not a production-ready service. Security headers and path checks reduce specific risks but do not guarantee malware-free operation or eliminate all vulnerabilities. No production database, identity provider, product partner, payment provider, affiliate network or ad network is connected. Runtime, Android browser, security and deployment tests must pass before launch.
+This is an early development build, not a production-ready service. Security headers, path checks and container hardening reduce specific risks but do not guarantee malware-free operation or eliminate all vulnerabilities. No production database, identity provider, product partner, payment provider, affiliate network or ad network is connected. Runtime, Android browser, security and deployment tests must pass before launch.
 
 ## Step 7 — private messaging foundation
 
