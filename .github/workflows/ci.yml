@@ -20,6 +20,7 @@ jobs:
           node-version: 22
       - run: node --check server.js
       - run: node --check ads.js
+      - run: node --check ads-api.test.js
       - run: node --check public/app.js
       - run: node --check public/i18n.js
       - run: npm test
