@@ -10,6 +10,7 @@ const { createChatService } = require("./chat");
 const { createPreferencesService, SUPPORTED_LANGUAGES } = require("./preferences");
 const { evaluateRecommendation } = require("./product-recommendations");
 const { searchCatalogue, createProviderRegistry } = require("./product-discovery");
+const { createAffiliateService } = require("./affiliate");
 
 const ROOT = __dirname;
 const DEFAULT_DATA_FILE = path.join(ROOT, "data", "products.json");
@@ -104,7 +105,7 @@ function createServer(options = {}) {
   const authService = createAuthService({ storeFile: options.authStoreFile });
   const savedProducts = createSavedProductsService({ storeFile: options.savedProductsStoreFile });
   const chat = createChatService({ storeFile: options.chatStoreFile });
-  const preferences = createPreferencesService({ storeFile: options.preferencesStoreFile });
+  const preferences = createPreferencesService({ storeFile: options.preferencesStoreFile });\n  const affiliate = createAffiliateService({ storeFile: options.affiliateStoreFile });
   const chatSendAttempts = new Map();
   const chatCreateAttempts = new Map();
   const providerRegistry = options.providerRegistry || createProviderRegistry({
@@ -267,6 +268,48 @@ function createServer(options = {}) {
           const status = error.message === "INVALID_JSON" ? 400 : error.message === "BODY_TOO_LARGE" ? 413 : 503;
           if (!res.headersSent && !res.destroyed) sendJson(res, status, { ok: false, code: status === 400 ? "INVALID_JSON" : status === 413 ? "REQUEST_BODY_TOO_LARGE" : "PREFERENCES_UNAVAILABLE" });
         });
+        return;
+      }
+
+      const referralRoute = pathname.match(/^\/r\/([A-Fa-f0-9]{10})$/);
+      if (req.method === "GET" && referralRoute) {
+        (async () => {
+          const code = referralRoute[1].toUpperCase();
+          if (!await affiliate.isValidReferralCode(code)) return sendJson(res, 404, { ok: false, code: "REFERRAL_NOT_FOUND" });
+          const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+          res.writeHead(302, { ...securityHeaders(), "Location": "/", "Cache-Control": "no-store",
+            "Set-Cookie": "yas_ref=" + code + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000" + secure });
+          res.end();
+        })().catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "REFERRAL_UNAVAILABLE" }); });
+        return;
+      }
+
+      const affiliateGo = pathname.match(/^\/go\/([^/]+)$/);
+      if (req.method === "GET" && affiliateGo) {
+        (async () => {
+          let productId;
+          try { productId = decodeURIComponent(affiliateGo[1]); } catch { return sendJson(res, 400, { ok: false, code: "INVALID_PRODUCT_ID" }); }
+          let product;
+          try { product = readCatalogue(dataFile).find(item => item.id === productId); }
+          catch { return sendJson(res, 503, { ok: false, code: "CATALOGUE_UNAVAILABLE" }); }
+          if (!product || typeof product.purchaseUrl !== "string") return sendJson(res, 404, { ok: false, code: "PURCHASE_LINK_NOT_AVAILABLE" });
+          try {
+            const tracked = await affiliate.recordClick(product, readCookie(req.headers.cookie, "yas_ref"));
+            res.writeHead(302, { ...securityHeaders(), "Location": tracked.destination, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+            res.end();
+          } catch { return sendJson(res, 400, { ok: false, code: "PURCHASE_LINK_NOT_SAFE" }); }
+        })().catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "AFFILIATE_TRACKING_UNAVAILABLE" }); });
+        return;
+      }
+
+      if (pathname === "/api/referrals/me") {
+        (async () => {
+          const auth = await authService.authenticate(readSessionCookie(req.headers.cookie));
+          if (!auth) return sendJson(res, 401, { ok: false, code: "AUTHENTICATION_REQUIRED" });
+          if (req.method !== "GET") return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+          const profile = await affiliate.getProfile(auth.user.id);
+          return sendJson(res, 200, { ok: true, profile });
+        })().catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "REFERRAL_PROFILE_UNAVAILABLE" }); });
         return;
       }
 
