@@ -19,17 +19,21 @@ test("referral codes, signup attribution, click tracking and approved 30% commis
 
     const click = await service.recordClick({ id: "product-1", source: "approved-provider", purchaseUrl: "https://merchant.example/item" }, owner.code);
     assert.equal(click.destination, "https://merchant.example/item");
-    const pending = await service.recordCommission({ commissionId: "commission-pending", clickId: click.clickId, amountMinor: 10000, currency: "INR", status: "pending" });
+    const pending = await service.recordCommission({ commissionId: "commission-1", clickId: click.clickId, amountMinor: 10000, currency: "INR", status: "pending" });
     assert.equal(pending.userShareMinor, 0);
-    const approved = await service.recordCommission({ commissionId: "commission-approved", clickId: click.clickId, amountMinor: 10000, currency: "INR", status: "approved" });
+    const approved = await service.recordCommission({ commissionId: "commission-1", clickId: click.clickId, amountMinor: 10000, currency: "INR", status: "approved" });
     assert.equal(approved.userShareMinor, 3000);
     assert.equal(USER_SHARE_PERCENT, 30);
-    assert.equal((await service.recordCommission({ commissionId: "commission-approved", clickId: click.clickId, amountMinor: 10000, currency: "INR", status: "approved" })).code, "DUPLICATE_COMMISSION");
+    assert.equal((await service.recordCommission({ commissionId: "commission-1", clickId: click.clickId, amountMinor: 10000, currency: "INR", status: "approved" })).code, "DUPLICATE_COMMISSION");
+    const reversed = await service.recordCommission({ commissionId: "commission-1", clickId: click.clickId, amountMinor: 10000, currency: "INR", status: "reversed" });
+    assert.equal(reversed.userShareMinor, 0);
+    const second = await service.recordCommission({ commissionId: "commission-2", clickId: click.clickId, amountMinor: 5000, currency: "INR", status: "approved" });
+    assert.equal(second.userShareMinor, 1500);
 
     const profile = await service.getProfile("owner-user");
     assert.equal(profile.clicks, 1);
     assert.equal(profile.referredSignups, 1);
-    assert.deepEqual(profile.approvedUserShare, [{ currency: "INR", amountMinor: 3000 }]);
+    assert.deepEqual(profile.approvedUserShare, [{ currency: "INR", amountMinor: 1500 }]);
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
 });
 
