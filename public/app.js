@@ -56,6 +56,7 @@ document.getElementById("preferencesForm").addEventListener("submit",async e=>{
 
 function authFeedback(message){document.getElementById("authFeedback").textContent=message}
 function updateAccountUI(){
+ const referralPanel=document.getElementById("referralPanel");if(referralPanel)referralPanel.hidden=!authenticatedUser;
  const heading=document.getElementById("accountHeading"),status=document.getElementById("accountStatus"),form=document.getElementById("authForm"),logout=document.getElementById("logoutButton");
  if(authenticatedUser){heading.textContent="Signed in";status.textContent="Account: "+authenticatedUser.email+" · Saved products are private to this account.";form.hidden=true;logout.hidden=false;document.getElementById("authMode").hidden=true}
  else{heading.textContent="Your YAS Chat account";status.textContent="Sign in to keep your saved products private across sessions.";form.hidden=false;logout.hidden=true;document.getElementById("authMode").hidden=false;document.getElementById("authMode").textContent=authMode==="login"?"Create account":"Already have an account? Sign in"}
