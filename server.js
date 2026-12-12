@@ -342,8 +342,11 @@ function createServer(options = {}) {
           }
           if (adminPath === "users" && req.method === "GET") {
             if (!await admin.hasPermission(auth.user.id, "users:read")) return sendJson(res, 403, { ok: false, code: "ADMIN_PERMISSION_REQUIRED" });
-            const [users, roles] = await Promise.all([authService.listUsers(), admin.roleMap()]);
-            return sendJson(res, 200, { ok: true, users: users.map(user => ({ ...user, role: roles[user.id] || "user" })) });
+            const limit = Number(requestUrl.searchParams.get("limit") || "50");
+            const offset = Number(requestUrl.searchParams.get("offset") || "0");
+            if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 1000000) return sendJson(res, 400, { ok: false, code: "INVALID_USER_PAGE" });
+            const [page, roles] = await Promise.all([authService.listUsersPage(limit, offset), admin.roleMap()]);
+            return sendJson(res, 200, { ok: true, users: page.users.map(user => ({ ...user, role: roles[user.id] || "user" })), pagination: page.pagination });
           }
           if (adminPath === "audit" && req.method === "GET") {
             const limit = Number(requestUrl.searchParams.get("limit") || "100");
@@ -359,7 +362,7 @@ function createServer(options = {}) {
             if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
             if (action === "role") {
               if (!await admin.hasPermission(auth.user.id, "roles:manage")) return sendJson(res, 403, { ok: false, code: "ADMIN_PERMISSION_REQUIRED" });
-              if (!(await authService.listUsers()).some(user => user.id === targetId)) return sendJson(res, 404, { ok: false, code: "USER_NOT_FOUND" });
+              if (!await authService.findUserById(targetId)) return sendJson(res, 404, { ok: false, code: "USER_NOT_FOUND" });
               const result = await admin.assignRole(auth.user.id, targetId, input.role);
               return sendJson(res, result.ok ? 200 : 403, result);
             }
