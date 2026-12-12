@@ -34,9 +34,14 @@ async function loadPreferences(){
  document.getElementById("preferencesStatus").textContent=authenticatedUser?"Your preferences are saved to your YAS Chat account.":"Sign in to sync preferences across devices. Your language choice is saved on this device meanwhile.";
 }
 function showLanguageView(){
- document.getElementById("adminPanel").hidden=true;document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=false;
+ document.getElementById("legalPanel").hidden=true;document.getElementById("adminPanel").hidden=true;document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=false;
  for(const selector of [".welcome","#accountPanel","#categories",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
  document.getElementById("languagePanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function showLegalView(){
+ document.getElementById("adminPanel").hidden=true;document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=true;document.getElementById("legalPanel").hidden=false;
+ for(const selector of [".welcome","#accountPanel","#categories",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
+ document.getElementById("legalPanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function saveDevicePreferences(){try{localStorage.setItem("yas-chat-preferences",JSON.stringify(appPreferences))}catch{}}
 document.getElementById("languageSelect").addEventListener("change",e=>{appPreferences.language=e.target.value;applyPreferences()});
@@ -141,7 +146,7 @@ async function loadAdminAds(){
  });
 }
 async function openAdminView(){
- document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=true;document.getElementById("adminPanel").hidden=false;
+ document.getElementById("legalPanel").hidden=true;document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=true;document.getElementById("adminPanel").hidden=false;
  for(const selector of [".welcome","#accountPanel","#categories",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
  if(!authenticatedUser){adminMessage("Sign in with an authorised administrator account.");return}
  try{
@@ -258,7 +263,7 @@ async function chatRequest(path,method="GET",payload){
  if(!response.ok)throw new Error(data.code||"CHAT_REQUEST_FAILED");return data;
 }
 function showChatView(show){
- document.getElementById("adminPanel").hidden=true;document.getElementById("languagePanel").hidden=true;
+ document.getElementById("legalPanel").hidden=true;document.getElementById("adminPanel").hidden=true;document.getElementById("languagePanel").hidden=true;
  document.getElementById("accountPanel").hidden=false;
  document.getElementById("chatPanel").hidden=!show;
  document.getElementById("categories").hidden=show;
@@ -314,7 +319,7 @@ async function openChatView(){
  await loadConversations();
 }
 
-document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.nav;closeDrawer();dots.classList.remove("open");if(page==="chat"){openChatView()}else if(page==="admin"){openAdminView()}else if(page==="language"||page==="settings"){showLanguageView()}else if(page==="home"){showChatView(false);document.getElementById("languagePanel").hidden=true;savedView=false;activeCategory="For You";renderCategories();renderFeed()}else if(page==="saved"){showChatView(false);savedView=true;loadSaved();notify("Showing your account saved products")}else if(page==="profile"){showChatView(false);document.getElementById("accountPanel").scrollIntoView({behavior:"smooth",block:"center"})}else notify(page==="chat"?"Chat screen is planned for Step 7.":page==="saved"?"Saved items are demo-session only until accounts and database are connected.":page==="profile"?"User profile will be implemented with authentication.":page==="language"?"Choose your preferred language.":page==="legal"?"Privacy Policy, Terms and Commission Policy are planned for Step 12.":page==="about"?"YAS Chat — global product discovery and messaging platform.":page==="report"?"Report workflow will be connected with moderation and support.":"This section will be implemented in its dedicated step.")}));
+document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.nav;closeDrawer();dots.classList.remove("open");if(page==="chat"){openChatView()}else if(page==="legal"||page==="about"){showLegalView()}else if(page==="admin"){openAdminView()}else if(page==="language"||page==="settings"){showLanguageView()}else if(page==="home"){showChatView(false);document.getElementById("languagePanel").hidden=true;savedView=false;activeCategory="For You";renderCategories();renderFeed()}else if(page==="saved"){showChatView(false);savedView=true;loadSaved();notify("Showing your account saved products")}else if(page==="profile"){showChatView(false);document.getElementById("accountPanel").scrollIntoView({behavior:"smooth",block:"center"})}else notify(page==="chat"?"Chat screen is planned for Step 7.":page==="saved"?"Saved items are demo-session only until accounts and database are connected.":page==="profile"?"User profile will be implemented with authentication.":page==="language"?"Choose your preferred language.":page==="legal"?"Privacy Policy, Terms and Commission Policy are planned for Step 12.":page==="about"?"YAS Chat — global product discovery and messaging platform.":page==="report"?"Report workflow will be connected with moderation and support.":"This section will be implemented in its dedicated step.")}));
 document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{savedView=false;activeCategory=b.dataset.category;renderCategories();loadCatalog();closeDrawer()}));
 readLocalPreferences();applyPreferences();renderCategories();updateAccountUI();showChatView(false);document.getElementById("languagePanel").hidden=true;loadCatalog();bootstrapSession();
 })();

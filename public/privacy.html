@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="YAS Chat privacy policy draft.">
+<title>Privacy Policy — YAS Chat</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/legal.css">
+</head>
+<body class="legal-page">
+<header class="topbar"><a class="legal-brand" href="/">YAS Chat</a><span class="grow"></span><a class="action" href="/">Back to Home</a></header>
+<main class="legal-document">
+<p class="legal-draft">DRAFT POLICY · REVIEW REQUIRED BEFORE PUBLIC LAUNCH</p>
+<h1>Privacy Policy</h1>
+<p class="legal-updated">Last updated: 12 December 2026</p>
+<p>This draft explains how YAS Chat handles information in its current development build. The operator's legal name, business address, privacy contact and final retention periods must be completed before the service is offered publicly.</p>
+<h2>1. Information handled</h2>
+<ul>
+<li><strong>Account information:</strong> email address, account identifier, account creation time and account status.</li>
+<li><strong>Authentication data:</strong> password hashes, hashed session identifiers, session expiry and CSRF-token hashes. Plain-text passwords are not intentionally stored.</li>
+<li><strong>Messages:</strong> text messages and conversation/read-receipt metadata that users create in private chats.</li>
+<li><strong>Product activity:</strong> saved product identifiers, product searches sent to the service and preferences such as language, theme and compact layout.</li>
+<li><strong>Referral activity:</strong> referral codes, attributed registrations, product click identifiers and commission reconciliation records.</li>
+<li><strong>Advertising and administration:</strong> sponsored-campaign details, ad click totals, administrator role assignments, account-control actions and security audit events.</li>
+<li><strong>Information users choose to send:</strong> details included in messages, support requests or other submitted content.</li>
+</ul>
+<h2>2. Cookies and similar storage</h2>
+<p>The sign-in cookie named <code>yas_session</code> is HttpOnly and SameSite=Lax and is configured for a seven-day session. The referral cookie named <code>yas_ref</code> is HttpOnly and SameSite=Lax and is configured for up to 30 days. Production cookies use the Secure attribute when the service runs in production mode. Device preferences may also be stored in browser local storage.</p>
+<h2>3. Why information is used</h2>
+<p>Information is used to create and secure accounts, authenticate sessions, deliver private messaging and saved products, remember preferences, attribute referrals, record sponsored-ad clicks, administer campaigns, investigate abuse and maintain security records.</p>
+<h2>4. Sharing and external services</h2>
+<p>YAS Chat currently has no connected payment processor, production affiliate network, third-party ad network or analytics provider. Product sellers, advertisers and other external websites may receive information when a user chooses to follow an external link. Their own privacy terms apply. No sponsored campaign should be activated unless its advertiser and destination have been reviewed.</p>
+<h2>5. Storage and security status</h2>
+<p>The current development build stores account, chat, referral, advertising and administrator records in private local JSON files. This storage is intended for a single server process and is not an approved production data architecture. Passwords are hashed using Node.js scrypt; session identifiers and CSRF values are stored as hashes; private files use restrictive permissions and atomic file replacement. These measures reduce specific risks but cannot guarantee absolute security.</p>
+<h2>6. Retention and deletion</h2>
+<p>Final retention periods, backup schedules and deletion workflows have not yet been configured. Before public launch, the operator must publish clear retention periods and implement account deletion, message retention, backup expiry and legal-record exceptions. Until then, this document is a development disclosure, not a promise that all records are automatically deleted after a fixed period.</p>
+<h2>7. User choices and requests</h2>
+<p>Users should be able to request access, correction or deletion of personal information, subject to applicable law and legitimate security, fraud-prevention or record-keeping needs. The operator must add a monitored privacy contact and a verified request-handling process before launch.</p>
+<h2>8. Children</h2>
+<p>The service does not currently provide age verification or parental-consent controls. The operator must define an age policy and implement appropriate safeguards before accepting users for whom parental consent is required.</p>
+<h2>9. International processing</h2>
+<p>Where the service or its infrastructure operates across borders, information may be processed in more than one country. The operator must identify hosting locations and applicable transfer safeguards before launch.</p>
+<h2>10. Contact and policy changes</h2>
+<p>Privacy contact: <strong>[Add the operator's monitored privacy email and postal address before launch]</strong>. This draft may be updated as features and legal requirements change. The effective policy and change-notice process must be published before public launch.</p>
+<p class="legal-warning">This is a product-policy draft, not legal advice and not a certification of compliance with Indian or other privacy laws. Have the final version reviewed by qualified counsel for the jurisdictions in which YAS Chat operates.</p>
+</main>
+</body>
+</html>
