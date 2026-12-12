@@ -17,7 +17,9 @@ test("referral codes, signup attribution, click tracking and approved 30% commis
     assert.equal(await service.attributeSignup("new-user", owner.code), false);
     assert.equal(await service.attributeSignup("owner-user", owner.code), false);
 
-    const click = await service.recordClick({ id: "product-1", source: "approved-provider", purchaseUrl: "https://merchant.example/item" }, owner.code);
+    const selfClick = await service.recordClick({ id: "product-self", source: "approved-provider", purchaseUrl: "https://merchant.example/item" }, owner.code, "owner-user");
+    assert.equal(selfClick.destination, "https://merchant.example/item");
+    const click = await service.recordClick({ id: "product-1", source: "approved-provider", purchaseUrl: "https://merchant.example/item" }, owner.code, "new-user");
     assert.equal(click.destination, "https://merchant.example/item");
     const pending = await service.recordCommission({ commissionId: "commission-1", clickId: click.clickId, amountMinor: 10000, currency: "INR", status: "pending" });
     assert.equal(pending.userShareMinor, 0);
