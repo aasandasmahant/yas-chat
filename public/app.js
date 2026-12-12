@@ -1,12 +1,12 @@
 (function(){
 "use strict";
-const categories=["For You","Electronics","Fashion","Home","Beauty","Sports","More"];
+const categories=["All","Trending","Electronics","Fashion","Home","Beauty","Sports","Remix","More"];
 let products=[];
 let adCampaigns=[];
 let adsLoaded=false;
 let catalogLoading=true;
 let catalogError=false;
-let activeCategory="For You",query="",saved=new Set(),liked=new Set();
+let activeCategory="All",activePriceBand="all",query="",saved=new Set(),liked=new Set();
 let authenticatedUser=null,csrfToken=null,authMode="login",savedView=false,savedLoading=false,adminProfile=null,adminUserOffset=0;
 let appPreferences={language:"en",theme:"system",compactMode:false};
 
@@ -35,12 +35,12 @@ async function loadPreferences(){
 }
 function showLanguageView(){
  document.getElementById("legalPanel").hidden=true;document.getElementById("adminPanel").hidden=true;document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=false;
- for(const selector of [".welcome","#accountPanel","#categories",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
+ for(const selector of [".welcome","#accountPanel","#categories","#priceFilters",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
  document.getElementById("languagePanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function showLegalView(){
  document.getElementById("adminPanel").hidden=true;document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=true;document.getElementById("legalPanel").hidden=false;
- for(const selector of [".welcome","#accountPanel","#categories",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
+ for(const selector of [".welcome","#accountPanel","#categories","#priceFilters",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
  document.getElementById("legalPanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function saveDevicePreferences(){try{localStorage.setItem("yas-chat-preferences",JSON.stringify(appPreferences))}catch{}}
@@ -147,7 +147,7 @@ async function loadAdminAds(){
 }
 async function openAdminView(){
  document.getElementById("legalPanel").hidden=true;document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=true;document.getElementById("adminPanel").hidden=false;
- for(const selector of [".welcome","#accountPanel","#categories",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
+ for(const selector of [".welcome","#accountPanel","#categories","#priceFilters",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
  if(!authenticatedUser){adminMessage("Sign in with an authorised administrator account.");return}
  try{
   if(!adminProfile)await loadAdminProfile();
@@ -207,7 +207,8 @@ async function saveProduct(id){
 }
 function renderCategories(){const box=document.getElementById("categories");box.replaceChildren();categories.forEach(cat=>{const b=document.createElement("button");b.className="chip"+(activeCategory===cat?" active":"");b.textContent=window.YAS_I18N?window.YAS_I18N.category(cat):cat;b.type="button";b.addEventListener("click",()=>{activeCategory=cat;renderCategories();loadCatalog()});box.appendChild(b)})}
 function productCard(p){const article=document.createElement("article");article.className="product";article.dataset.id=p.id;
-article.innerHTML='<div class="visual"><div class="visual-placeholder"><b>▧</b>Product image unavailable</div><span class="price-label">'+safeText(p.price)+'</span></div><div class="product-body"><div class="identity"><div class="brandmark">'+safeText(p.initial)+'</div><div><strong>'+safeText(p.brand&&p.brand.name||p.brand)+'</strong><small>'+safeText(p.maker||p.manufacturer&&p.manufacturer.name||p.manufacturer)+'</small></div></div><h3>'+safeText(p.title)+'</h3><div class="description">'+safeText(p.description)+'</div><div class="metadata">Product ID: '+safeText(p.id)+' · Seller: not connected</div><div class="pills"><span class="pill unknown">'+safeText((p.recommendation&&p.recommendation.label)||"Insufficient evidence")+'</span><span class="pill">Text reviews pending</span></div><div class="actions"><button class="action '+(liked.has(p.id)?"selected":"")+'" data-action="like" type="button">'+(liked.has(p.id)?"♥ Liked":"♡ Like")+'</button><button class="action" data-action="comment" type="button">Comment</button><button class="action" data-action="share" type="button">Share</button><button class="action '+(saved.has(p.id)?"selected":"")+'" data-action="save" type="button">'+(saved.has(p.id)?"✓ Saved":"♡ Save")+'</button><button class="action" data-action="details" type="button">Details</button></div></div>';return article}
+const image=typeof p.imageUrl==="string"&&/^https:\/\//i.test(p.imageUrl)?'<img class="product-image" src="'+safeText(p.imageUrl)+'" alt="'+safeText(p.title)+'" loading="lazy" referrerpolicy="no-referrer">':'<div class="visual-placeholder"><b>▧</b>Verified product image unavailable</div>';
+article.innerHTML='<div class="visual">'+image+'<span class="price-label">'+safeText(p.price)+(p.currency?' '+safeText(p.currency):'')+'</span></div><div class="product-body"><div class="identity"><div class="brandmark">'+safeText(p.initial)+'</div><div><strong>'+safeText(p.brand&&p.brand.name||p.brand)+'</strong><small>'+safeText(p.maker||p.manufacturer&&p.manufacturer.name||p.manufacturer)+'</small></div></div><h3>'+safeText(p.title)+'</h3><div class="description">'+safeText(p.description)+'</div><div class="metadata">Company: '+safeText(p.brand&&p.brand.name||p.brand||"Not supplied")+' · Category: '+safeText(p.category)+'</div><div class="pills"><span class="pill unknown">'+safeText((p.recommendation&&p.recommendation.label)||"Insufficient evidence")+'</span><span class="pill">Verified source: '+safeText(p.sourceName||p.source||"Not supplied")+'</span></div><div class="actions"><button class="action '+(liked.has(p.id)?"selected":"")+'" data-action="like" type="button">'+(liked.has(p.id)?"♥ Liked":"♡ Like")+'</button><button class="action" data-action="comment" type="button">Comment</button><button class="action" data-action="share" type="button">Share</button><button class="action '+(saved.has(p.id)?"selected":"")+'" data-action="save" type="button">'+(saved.has(p.id)?"✓ Saved":"♡ Save")+'</button><button class="action" data-action="details" type="button">Details</button></div></div>';return article}
 
 function sponsoredCard(campaign){
  const ad=document.createElement("aside");ad.className="adslot";ad.setAttribute("aria-label","Sponsored advertisement");
@@ -225,11 +226,29 @@ async function loadAds(){
  try{const response=await fetch("/api/ads",{headers:{"Accept":"application/json"}});if(!response.ok)throw new Error("ADS_UNAVAILABLE");const payload=await response.json();if(!payload||payload.ok!==true||!Array.isArray(payload.campaigns))throw new Error("INVALID_ADS_RESPONSE");adCampaigns=payload.campaigns;adsLoaded=true;}
  catch{adCampaigns=[];adsLoaded=false;}
 }
-function renderFeed(){const visible=products.filter(p=>(!savedView||saved.has(p.id))&&(activeCategory==="For You"||activeCategory==="More"||p.category===activeCategory)&&(!query||(p.title+" "+(p.brand||"")+" "+p.category).toLowerCase().includes(query)));feed.replaceChildren();if(!visible.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=savedView&&!authenticatedUser?"Sign in to see your saved products.":savedView&&!savedLoading?"You have no saved products yet. Save a verified product from the Home feed.":catalogLoading?"Loading verified product catalogue…":catalogError?"Product catalogue is temporarily unavailable. Please try again later.":"No verified products are available yet. The catalogue will show products only after an authorised source is connected.";feed.appendChild(empty)}else{visible.forEach((p,i)=>{feed.appendChild(productCard(p));if((i+1)%5===0){if(adCampaigns.length){const campaign=adCampaigns[Math.floor(i/5)%adCampaigns.length];feed.appendChild(sponsoredCard(campaign))}else{const ad=document.createElement("aside");ad.className="adslot";const copy=document.createElement("div");const title=document.createElement("strong");title.textContent="Sponsored placement";const note=document.createElement("small");note.textContent=adsLoaded?"No active sponsored campaign is available.":"Ad inventory is not connected.";copy.append(title,note);const label=document.createElement("span");label.className="ad-label";label.textContent="ADVERTISEMENT";ad.append(copy,label);feed.appendChild(ad)}}})}document.getElementById("feedTitle").textContent=savedView?(window.YAS_I18N?window.YAS_I18N.translate("savedTitle"):"Your saved products"):activeCategory==="For You"?(window.YAS_I18N?window.YAS_I18N.translate("feedTitle"):"Recommended discovery"):(window.YAS_I18N?window.YAS_I18N.category(activeCategory):activeCategory)+" discovery";document.getElementById("feedCount").textContent=catalogLoading?"Loading catalogue…":catalogError?"Catalogue unavailable":visible.length+" verified catalogue records"}
+function filterByPriceBand(records,band){
+ if(band==="all")return records;
+ const groups=new Map();
+ records.forEach(p=>{const currency=String(p.currency||"UNKNOWN").toUpperCase();if(!groups.has(currency))groups.set(currency,[]);groups.get(currency).push(p)});
+ const chosen=new Set();
+ groups.forEach(items=>{items.sort((a,b)=>Number(a.price)-Number(b.price));const n=items.length;items.forEach((p,index)=>{const third=Math.min(2,Math.floor(index*3/n));if((band==="low"&&third===0)||(band==="medium"&&third===1)||(band==="high"&&third===2))chosen.add(p.id)})});
+ return records.filter(p=>chosen.has(p.id));
+}
+function renderPriceFilters(){document.querySelectorAll("[data-price-band]").forEach(button=>{const active=button.dataset.priceBand===activePriceBand;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active))})}
+function renderFeed(){
+ let visible=products.filter(p=>(!savedView||saved.has(p.id))&&(activeCategory==="All"||activeCategory==="More"||(activeCategory==="Trending"?p.trending===true:p.category===activeCategory))&&(!query||(p.title+" "+(p.brand||"")+" "+p.category).toLowerCase().includes(query)));
+ visible=filterByPriceBand(visible,activePriceBand);
+ feed.replaceChildren();
+ if(!visible.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=savedView&&!authenticatedUser?"Sign in to see your saved products.":savedView&&!savedLoading?"You have no saved products yet. Save a verified product from the Home feed.":catalogLoading?"Loading verified product catalogue…":catalogError?"Product catalogue is temporarily unavailable. Please try again later.":activeCategory==="Trending"?"No verified trending signal is available from the connected product sources yet.":"No verified products match this category and price filter yet.";feed.appendChild(empty)}
+ else{visible.forEach((p,i)=>{feed.appendChild(productCard(p));if((i+1)%5===0){if(adCampaigns.length){const campaign=adCampaigns[Math.floor(i/5)%adCampaigns.length];feed.appendChild(sponsoredCard(campaign))}else{const ad=document.createElement("aside");ad.className="adslot";const copy=document.createElement("div");const title=document.createElement("strong");title.textContent="Sponsored placement";const note=document.createElement("small");note.textContent=adsLoaded?"No active sponsored campaign is available.":"Ad inventory is not connected.";copy.append(title,note);const label=document.createElement("span");label.className="ad-label";label.textContent="ADVERTISEMENT";ad.append(copy,label);feed.appendChild(ad)}}})}
+ document.getElementById("feedTitle").textContent=savedView?(window.YAS_I18N?window.YAS_I18N.translate("savedTitle"):"Your saved products"):(activeCategory==="All"?"All products":activeCategory==="Trending"?"Trending products":activeCategory+" products");
+ document.getElementById("feedCount").textContent=catalogLoading?"Loading catalogue…":catalogError?"Catalogue unavailable":visible.length+" verified catalogue records";
+}
+document.querySelectorAll("[data-price-band]").forEach(button=>button.addEventListener("click",()=>{activePriceBand=button.dataset.priceBand;renderPriceFilters();renderFeed()}));
 let searchTimer=null;
 document.getElementById("search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();renderFeed();clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadCatalog(),250)});
 let catalogRequest=0;
-async function loadCatalog(){const requestId=++catalogRequest;catalogLoading=true;catalogError=false;renderFeed();try{if(!adsLoaded)await loadAds();const params=new URLSearchParams({limit:"50"});if(query)params.set("q",query);if(activeCategory!=="For You"&&activeCategory!=="More")params.set("category",activeCategory);const response=await fetch("/api/discover/products?"+params.toString(),{headers:{"Accept":"application/json"}});if(!response.ok)throw new Error("CATALOGUE_REQUEST_FAILED");const payload=await response.json();if(requestId!==catalogRequest)return;if(!payload||payload.ok!==true||!Array.isArray(payload.products))throw new Error("INVALID_CATALOGUE_RESPONSE");products=payload.products.map(p=>({...p,brand:p.brand||p.manufacturer||"Brand not supplied",maker:p.manufacturer||"Manufacturer not supplied",description:p.description||"No verified description supplied.",price:p.price===undefined||p.price===null?"Price unavailable":String(p.price),initial:(p.brand||p.manufacturer||p.title||"?").trim().charAt(0).toUpperCase()}));catalogLoading=false;renderFeed()}catch(error){if(requestId!==catalogRequest)return;catalogLoading=false;catalogError=true;renderFeed()}}
+async function loadCatalog(){const requestId=++catalogRequest;catalogLoading=true;catalogError=false;renderFeed();try{if(!adsLoaded)await loadAds();const params=new URLSearchParams({limit:"50"});if(activeCategory==="Trending")params.set("sort","newest");if(query)params.set("q",query);if(activeCategory!=="All"&&activeCategory!=="More"&&activeCategory!=="Trending")params.set("category",activeCategory);const response=await fetch("/api/discover/products?"+params.toString(),{headers:{"Accept":"application/json"}});if(!response.ok)throw new Error("CATALOGUE_REQUEST_FAILED");const payload=await response.json();if(requestId!==catalogRequest)return;if(!payload||payload.ok!==true||!Array.isArray(payload.products))throw new Error("INVALID_CATALOGUE_RESPONSE");products=payload.products.map(p=>({...p,brand:p.brand||p.manufacturer||"Brand not supplied",maker:p.manufacturer||"Manufacturer not supplied",description:p.description||"No verified description supplied.",price:p.price===undefined||p.price===null?"Price unavailable":String(p.price),initial:(p.brand||p.manufacturer||p.title||"?").trim().charAt(0).toUpperCase()}));catalogLoading=false;renderFeed()}catch(error){if(requestId!==catalogRequest)return;catalogLoading=false;catalogError=true;renderFeed()}}
 feed.addEventListener("click",async e=>{const b=e.target.closest("[data-action]");if(!b)return;const card=b.closest("[data-id]"),id=card.dataset.id,p=products.find(x=>x.id===id);switch(b.dataset.action){case"like":liked.has(id)?liked.delete(id):liked.add(id);renderFeed();break;case"save":try{await saveProduct(id)}catch(error){authFeedback(error.message)}break;case"share":{const url=location.href.split("#")[0]+"#product="+encodeURIComponent(id);const payload={title:"YAS Chat — "+p.title,text:"Explore this product on YAS Chat",url};try{if(navigator.share)await navigator.share(payload);else if(navigator.clipboard){await navigator.clipboard.writeText(payload.text+" "+url);notify("Demo product link copied")}else notify("Share link: "+url)}catch(err){if(err.name!=="AbortError")notify("Sharing is not available in this browser")}break}case"comment":notify("Comments will be connected after user accounts and moderation are implemented");break;case"details":openProductDetails(id);break}});
 async function openProductDetails(id){
  const overlay=document.getElementById("detailOverlay"),body=document.getElementById("detailBody"),title=document.getElementById("detailTitle");
@@ -253,8 +272,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeProductDetails(
 function openDrawer(){document.getElementById("drawer").classList.add("open");document.getElementById("backdrop").classList.add("open")}
 function closeDrawer(){document.getElementById("drawer").classList.remove("open");document.getElementById("backdrop").classList.remove("open")}
 document.getElementById("menuBtn").addEventListener("click",openDrawer);document.getElementById("closeDrawer").addEventListener("click",closeDrawer);document.getElementById("backdrop").addEventListener("click",closeDrawer);
-const dots=document.getElementById("dotsMenu");document.getElementById("dotsBtn").addEventListener("click",()=>dots.classList.toggle("open"));
-document.addEventListener("click",e=>{if(!e.target.closest("#dotsBtn")&&!e.target.closest("#dotsMenu"))dots.classList.remove("open")});
+
 
 let activeConversationId=null,chatConversations=[];
 async function chatRequest(path,method="GET",payload){
@@ -267,6 +285,7 @@ function showChatView(show){
  document.getElementById("accountPanel").hidden=false;
  document.getElementById("chatPanel").hidden=!show;
  document.getElementById("categories").hidden=show;
+ document.getElementById("priceFilters").hidden=show;
  document.querySelector(".feed-head").hidden=show;
  document.getElementById("feed").hidden=show;
  document.querySelector(".disclaimer").hidden=show;
@@ -319,7 +338,7 @@ async function openChatView(){
  await loadConversations();
 }
 
-document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.nav;closeDrawer();dots.classList.remove("open");if(page==="chat"){openChatView()}else if(page==="legal"||page==="about"){showLegalView()}else if(page==="admin"){openAdminView()}else if(page==="language"||page==="settings"){showLanguageView()}else if(page==="home"){showChatView(false);document.getElementById("languagePanel").hidden=true;savedView=false;activeCategory="For You";renderCategories();renderFeed()}else if(page==="saved"){showChatView(false);savedView=true;loadSaved();notify("Showing your account saved products")}else if(page==="profile"){showChatView(false);document.getElementById("accountPanel").scrollIntoView({behavior:"smooth",block:"center"})}else notify(page==="chat"?"Chat screen is planned for Step 7.":page==="saved"?"Saved items are demo-session only until accounts and database are connected.":page==="profile"?"User profile will be implemented with authentication.":page==="language"?"Choose your preferred language.":page==="legal"?"Privacy Policy, Terms and Commission Policy are planned for Step 12.":page==="about"?"YAS Chat — global product discovery and messaging platform.":page==="report"?"Report workflow will be connected with moderation and support.":"This section will be implemented in its dedicated step.")}));
+document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.nav;closeDrawer();if(page==="chat"){openChatView()}else if(page==="legal"||page==="about"){showLegalView()}else if(page==="admin"){openAdminView()}else if(page==="language"||page==="settings"){showLanguageView()}else if(page==="home"){showChatView(false);document.getElementById("languagePanel").hidden=true;savedView=false;activeCategory="All";activePriceBand="all";renderCategories();renderPriceFilters();renderFeed()}else if(page==="saved"){showChatView(false);savedView=true;loadSaved();notify("Showing your account saved products")}else if(page==="profile"){showChatView(false);document.getElementById("accountPanel").scrollIntoView({behavior:"smooth",block:"center"})}else notify(page==="chat"?"Chat screen is planned for Step 7.":page==="saved"?"Saved items are demo-session only until accounts and database are connected.":page==="profile"?"User profile will be implemented with authentication.":page==="language"?"Choose your preferred language.":page==="legal"?"Privacy Policy, Terms and Commission Policy are planned for Step 12.":page==="about"?"YAS Chat — global product discovery and messaging platform.":page==="report"?"Report workflow will be connected with moderation and support.":"This section will be implemented in its dedicated step.")}));
 document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{savedView=false;activeCategory=b.dataset.category;renderCategories();loadCatalog();closeDrawer()}));
-readLocalPreferences();applyPreferences();renderCategories();updateAccountUI();showChatView(false);document.getElementById("languagePanel").hidden=true;loadCatalog();bootstrapSession();
+readLocalPreferences();applyPreferences();renderCategories();renderPriceFilters();updateAccountUI();showChatView(false);document.getElementById("languagePanel").hidden=true;loadCatalog();bootstrapSession();
 })();
