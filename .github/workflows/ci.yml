@@ -31,7 +31,8 @@ jobs:
       - run: node --check ads-api.test.js
       - run: node --check public/app.js
       - run: node --check public/i18n.js
-      - run: npm test
+      - name: Run consolidated production preflight and complete Node test suite
+        run: bash scripts/production-preflight.sh
 
   chrome-smoke:
     needs: test
