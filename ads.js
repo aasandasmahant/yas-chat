@@ -40,7 +40,7 @@ function createAdsService(options = {}) {
   function validate(input, partial = false) {
     if (!input || typeof input !== "object" || Array.isArray(input)) return { error: "INVALID_CAMPAIGN" };
     const fields = ["advertiser", "title", "description", "targetUrl", "imageUrl", "startsAt", "endsAt", "status"];
-    if (partial && Object.keys(input).some(key => !fields.includes(key))) return { error: "UNKNOWN_CAMPAIGN_FIELD" };
+    if (Object.keys(input).some(key => !fields.includes(key))) return { error: partial ? "UNKNOWN_CAMPAIGN_FIELD" : "INVALID_CAMPAIGN" };
     const current = input;
     const required = partial ? [] : ["advertiser", "title", "description", "targetUrl", "startsAt", "endsAt"];
     for (const key of required) if (typeof current[key] !== "string" || !current[key].trim()) return { error: "INVALID_" + key.toUpperCase() };
