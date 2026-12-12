@@ -34,7 +34,7 @@ async function loadPreferences(){
  document.getElementById("preferencesStatus").textContent=authenticatedUser?"Your preferences are saved to your YAS Chat account.":"Sign in to sync preferences across devices. Your language choice is saved on this device meanwhile.";
 }
 function showLanguageView(){
- document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=false;
+ document.getElementById("adminPanel").hidden=true;document.getElementById("chatPanel").hidden=true;document.getElementById("languagePanel").hidden=false;
  for(const selector of [".welcome","#accountPanel","#categories",".feed-head","#feed",".disclaimer"])document.querySelector(selector).hidden=true;
  document.getElementById("languagePanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -253,7 +253,7 @@ async function chatRequest(path,method="GET",payload){
  if(!response.ok)throw new Error(data.code||"CHAT_REQUEST_FAILED");return data;
 }
 function showChatView(show){
- document.getElementById("languagePanel").hidden=true;
+ document.getElementById("adminPanel").hidden=true;document.getElementById("languagePanel").hidden=true;
  document.getElementById("accountPanel").hidden=false;
  document.getElementById("chatPanel").hidden=!show;
  document.getElementById("categories").hidden=show;
