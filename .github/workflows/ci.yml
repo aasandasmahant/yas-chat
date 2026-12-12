@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [main]
 
+# Step 12 affiliate referral checks
 permissions:
   contents: read
 
