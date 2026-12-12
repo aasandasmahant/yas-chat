@@ -111,7 +111,8 @@ function createServer(options = {}) {
   const authService = createAuthService({ storeFile: options.authStoreFile });
   const savedProducts = createSavedProductsService({ storeFile: options.savedProductsStoreFile });
   const chat = createChatService({ storeFile: options.chatStoreFile });
-  const preferences = createPreferencesService({ storeFile: options.preferencesStoreFile });\n  const affiliate = createAffiliateService({ storeFile: options.affiliateStoreFile });
+  const preferences = createPreferencesService({ storeFile: options.preferencesStoreFile });
+  const affiliate = createAffiliateService({ storeFile: options.affiliateStoreFile });
   const chatSendAttempts = new Map();
   const chatCreateAttempts = new Map();
   const providerRegistry = options.providerRegistry || createProviderRegistry({
