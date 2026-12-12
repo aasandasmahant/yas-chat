@@ -24,6 +24,7 @@ test("normalizes a valid authorised product into the YAS catalogue contract", ()
     currency: "inr",
     buyUrl: "https://shop.co.uk/item/100",
     imageUrl: "https://cdn.co.uk/item/100.webp",
+    trending: true,
     originalPrice: 1499,
     updatedAt: "2026-12-10T10:00:00.000Z"
   }, source);
@@ -33,6 +34,7 @@ test("normalizes a valid authorised product into the YAS catalogue contract", ()
   assert.equal(result.currency, "INR");
   assert.equal(result.source, "partner-one");
   assert.equal(result.originalPrice, 1499);
+  assert.equal(result.trending, true);
 });
 
 test("rejects products from sources not explicitly authorised", () => {
