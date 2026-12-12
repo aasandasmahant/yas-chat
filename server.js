@@ -11,6 +11,7 @@ const { createPreferencesService, SUPPORTED_LANGUAGES } = require("./preferences
 const { evaluateRecommendation } = require("./product-recommendations");
 const { searchCatalogue, createProviderRegistry } = require("./product-discovery");
 const { createAffiliateService } = require("./affiliate");
+const { createAdsService } = require("./ads");
 
 const ROOT = __dirname;
 const DEFAULT_DATA_FILE = path.join(ROOT, "data", "products.json");
@@ -113,6 +114,7 @@ function createServer(options = {}) {
   const chat = createChatService({ storeFile: options.chatStoreFile });
   const preferences = createPreferencesService({ storeFile: options.preferencesStoreFile });
   const affiliate = createAffiliateService({ storeFile: options.affiliateStoreFile });
+  const ads = createAdsService({ storeFile: options.adsStoreFile });
   const chatSendAttempts = new Map();
   const chatCreateAttempts = new Map();
   const providerRegistry = options.providerRegistry || createProviderRegistry({
@@ -281,6 +283,50 @@ function createServer(options = {}) {
           const status = error.message === "INVALID_JSON" ? 400 : error.message === "BODY_TOO_LARGE" ? 413 : 503;
           if (!res.headersSent && !res.destroyed) sendJson(res, status, { ok: false, code: status === 400 ? "INVALID_JSON" : status === 413 ? "REQUEST_BODY_TOO_LARGE" : "PREFERENCES_UNAVAILABLE" });
         });
+        return;
+      }
+
+
+      if (pathname === "/api/ads") {
+        if (req.method !== "GET") return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+        (async () => sendJson(res, 200, { ok: true, campaigns: await ads.listActive() }))()
+          .catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "ADS_UNAVAILABLE" }); });
+        return;
+      }
+
+      const adminAdsRoute = pathname.match(/^\/api\/admin\/ads(?:\/([0-9a-f-]{36}))?$/i);
+      if (adminAdsRoute) {
+        const configuredToken = process.env.YAS_AD_ADMIN_TOKEN || "";
+        if (configuredToken.length < 32) return sendJson(res, 503, { ok: false, code: "ADS_ADMIN_NOT_CONFIGURED" });
+        const suppliedToken = req.headers["x-yas-ads-admin-token"];
+        const expected = Buffer.from(configuredToken);
+        const supplied = Buffer.from(typeof suppliedToken === "string" ? suppliedToken : "");
+        if (expected.length !== supplied.length || !require("node:crypto").timingSafeEqual(expected, supplied)) {
+          return sendJson(res, 401, { ok: false, code: "ADMIN_AUTHENTICATION_REQUIRED" });
+        }
+        (async () => {
+          if (req.method === "GET" && !adminAdsRoute[1]) return sendJson(res, 200, { ok: true, campaigns: await ads.listAdmin() });
+          if (req.method === "POST" && !adminAdsRoute[1]) {
+            const input = await readRequestBody(req), result = await ads.create(input);
+            return sendJson(res, result.ok ? 201 : 400, result.ok ? result : { ok: false, code: result.code });
+          }
+          if (req.method === "PATCH" && adminAdsRoute[1]) {
+            const input = await readRequestBody(req), result = await ads.update(adminAdsRoute[1], input);
+            return sendJson(res, result.ok ? 200 : result.code === "CAMPAIGN_NOT_FOUND" ? 404 : 400, result.ok ? result : { ok: false, code: result.code });
+          }
+          return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+        })().catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "ADS_ADMIN_UNAVAILABLE" }); });
+        return;
+      }
+
+      const adClickRoute = pathname.match(/^\/ads\/([0-9a-f-]{36})\/click$/i);
+      if (req.method === "GET" && adClickRoute) {
+        (async () => {
+          const result = await ads.recordClick(adClickRoute[1]);
+          if (!result.ok) return sendJson(res, 404, { ok: false, code: result.code });
+          res.writeHead(302, { ...securityHeaders(), "Location": result.destination, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+          res.end();
+        })().catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "AD_CLICK_UNAVAILABLE" }); });
         return;
       }
 
