@@ -38,3 +38,7 @@ The Owner Admin UI is a control surface, never the credential vault. API secrets
 ## Production gates
 
 This design does not certify production readiness. Before real users or money: migrate private JSON stores to a transactional database, implement the approved Google/Facebook OAuth flow and consent records, provision a VPS and managed secrets, complete provider integrations, MFA/owner recovery, monitoring, backups/restore tests, load tests, legal review and independent security assessment.
+
+## Verification note
+
+The Chrome smoke test asserts the current empty-catalogue state and the existing Node preflight checks syntax and the complete unit test suite. Re-run both after any Home Screen or catalogue contract change.
