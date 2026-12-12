@@ -109,7 +109,7 @@ function createAuthService(options = {}) {
     }
     const salt = crypto.randomBytes(16);
     const passwordHash = await scrypt(password, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
-    const user = { id: crypto.randomUUID(), email: normalized, salt: salt.toString("hex"), passwordHash: passwordHash.toString("hex"), createdAt: new Date(now()).toISOString() };
+    const user = { id: crypto.randomUUID(), email: normalized, status: "active", salt: salt.toString("hex"), passwordHash: passwordHash.toString("hex"), createdAt: new Date(now()).toISOString() };
     store.users.push(user);
     const session = await createSession(store, user);
     return { status: 201, cookie: session.token, body: { ok: true, user: { id: user.id, email: user.email }, csrfToken: session.csrf, expiresAt: session.expiresAt } };
@@ -128,6 +128,7 @@ function createAuthService(options = {}) {
     if (!user || !safeEqual(actual, expected)) {
       return { status: 401, body: { ok: false, code: "INVALID_CREDENTIALS" } };
     }
+    if (user.status === "disabled") return { status: 403, body: { ok: false, code: "ACCOUNT_DISABLED" } };
     const session = await createSession(store, user);
     return { status: 200, cookie: session.token, body: { ok: true, user: { id: user.id, email: user.email }, csrfToken: session.csrf, expiresAt: session.expiresAt } };
   }
@@ -139,7 +140,7 @@ function createAuthService(options = {}) {
     const session = store.sessions.find((s) => safeEqual(s.tokenHash, tokenHash) && s.expiresAt > now());
     if (!session) return null;
     const user = store.users.find((u) => u.id === session.userId);
-    if (!user) return null;
+    if (!user || user.status === "disabled") return null;
     return { user: { id: user.id, email: user.email }, csrfHash: session.csrfHash, tokenHash };
   }
 
@@ -192,13 +193,50 @@ function createAuthService(options = {}) {
     return user ? { id: user.id, email: user.email } : null;
   }
 
+
+  async function listUsers() {
+    const store = await readStore();
+    return store.users.map(user => ({ id: user.id, email: user.email, status: user.status === "disabled" ? "disabled" : "active", createdAt: user.createdAt }));
+  }
+
+  async function setUserStatus(userId, status) {
+    if (typeof userId !== "string" || !userId || !["active", "disabled"].includes(status)) return { ok: false, code: "INVALID_ACCOUNT_STATUS" };
+    return serializeMutation(async () => {
+      const store = await readStore();
+      const user = store.users.find(item => item.id === userId);
+      if (!user) return { ok: false, code: "USER_NOT_FOUND" };
+      user.status = status;
+      let revokedSessions = 0;
+      if (status === "disabled") {
+        const before = store.sessions.length;
+        store.sessions = store.sessions.filter(session => session.userId !== userId);
+        revokedSessions = before - store.sessions.length;
+      }
+      await writeStore(store);
+      return { ok: true, status, revokedSessions };
+    });
+  }
+
+  async function revokeUserSessions(userId) {
+    if (typeof userId !== "string" || !userId) return { ok: false, code: "INVALID_USER_ID" };
+    return serializeMutation(async () => {
+      const store = await readStore();
+      if (!store.users.some(user => user.id === userId)) return { ok: false, code: "USER_NOT_FOUND" };
+      const before = store.sessions.length;
+      store.sessions = store.sessions.filter(session => session.userId !== userId);
+      const revokedSessions = before - store.sessions.length;
+      await writeStore(store);
+      return { ok: true, revokedSessions };
+    });
+  }
+
   function verifyCsrf(auth, token) {
     if (!auth || typeof token !== "string" || token.length > 128) return false;
     const supplied = crypto.createHash("sha256").update(token).digest("hex");
     return safeEqual(supplied, auth.csrfHash);
   }
 
-  return { handle, authenticate, verifyCsrf, findUserByEmail, storeFile };
+  return { handle, authenticate, verifyCsrf, findUserByEmail, listUsers, setUserStatus, revokeUserSessions, storeFile };
 }
 
 module.exports = { createAuthService, SESSION_TTL_MS, PASSWORD_MIN };
