@@ -73,6 +73,19 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 - The private affiliate ledger supports idempotent commission reconciliation by trusted server-side code. Only an `approved` commission creates a 30% user-share amount; pending, reversed, duplicate or unlinked commissions do not create payable user share.
 - Commission ingestion is intentionally not exposed as a public endpoint. No partner API, live commission feed, payment processor, withdrawal or payout is connected. The JSON ledger remains single-process development storage.
 
+## Step 13 — sponsored campaigns and advertising administration
+
+- The Home feed requests active campaigns from `GET /api/ads` and places a clearly labelled sponsored card after each five visible product records. Sponsored placements are separate from product evidence and recommendation scoring.
+- Campaign records are stored in a private, atomic JSON store. Campaigns default to draft, require an advertiser, bounded creative text, HTTPS destination, and explicit UTC start/end dates; active campaigns are served only inside their schedule.
+- The temporary campaign administration API supports list, create, activate, pause and update operations under `/api/admin/ads`. It is disabled unless the server has a `YAS_AD_ADMIN_TOKEN` secret of at least 32 characters. Send it only as the `X-YAS-Ads-Admin-Token` request header; never place it in browser code or commit it to Git.
+- Ad clicks use a server-side campaign ID redirect, not a caller-supplied destination. Click totals are stored; no impression billing, payment collection, ad network, targeting profiles or advertiser self-service portal is connected.
+- The token-gated API is a temporary server-operator control, not the final Owner Admin. Step 14 must replace it with verified owner identity, role-based permissions, audit events, secret rotation and stronger operational controls before production advertising is enabled.
+- No campaign is fabricated or preloaded. With an empty campaign store, the Home feed displays a labelled empty sponsored placement after every five products.
+
+### Temporary ads administration
+
+Set `YAS_AD_ADMIN_TOKEN` to a securely generated random value of at least 32 characters in the server environment. Example generation command: `openssl rand -hex 32`. Do not paste the generated secret into chat, the repository, frontend files or logs.
+
 ## Production status
 
 The account store is a local JSON file intended only for a single-process development baseline. It is not suitable for multi-instance deployment, high concurrency, or production personal-data storage; migrate to a transactional database and add email verification, password reset, account recovery, session management/revocation UI, and operational monitoring before launch.

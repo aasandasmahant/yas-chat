@@ -52,3 +52,7 @@ html[dir="rtl"] .menu{right:auto;left:0}
 
 /* Step 12 — member referral panel */
 .referral-panel{margin-top:14px;padding:14px;border:1px solid var(--line,#d7dce5);border-radius:12px;background:var(--surface,#fff);display:grid;gap:8px}.referral-panel[hidden]{display:none}.referral-panel label{font-size:.9rem}.referral-panel input{width:100%;min-width:0;padding:10px;border:1px solid var(--line,#d7dce5);border-radius:8px;background:transparent;color:inherit}.referral-panel p{margin:0;font-size:.85rem;line-height:1.45}
+
+
+/* Step 13 — sponsored campaign card */
+.adslot{min-width:0}.ad-copy{display:grid;gap:3px;min-width:0;flex:1}.ad-copy small{color:var(--accent2);font-size:10px}.ad-copy strong{font-size:13px}.ad-copy span{font-size:11px;color:var(--muted)}.ad-image{width:76px;height:64px;object-fit:cover;border-radius:9px}.ad-label{font-size:10px;color:var(--accent2);text-decoration:none;font-weight:800;white-space:nowrap}.ad-label:hover{text-decoration:underline}
