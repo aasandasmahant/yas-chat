@@ -314,6 +314,7 @@ function createServer(options = {}) {
           if (!auth) return sendJson(res, 401, { ok: false, code: "AUTHENTICATION_REQUIRED" });
           const input = await readRequestBody(req);
           if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+          if (await admin.isOwnerConfigured()) return sendJson(res, 409, { ok: false, code: "OWNER_ALREADY_CONFIGURED" });
           const result = await admin.bootstrapOwner(auth.user.id, req.headers["x-yas-owner-bootstrap-token"], process.env.YAS_OWNER_BOOTSTRAP_TOKEN || "");
           if (result.ok) process.env.YAS_OWNER_BOOTSTRAP_TOKEN = "";
           return sendJson(res, result.ok ? 201 : result.code === "OWNER_ALREADY_CONFIGURED" ? 409 : 403, result);
