@@ -65,6 +65,14 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 15. Privacy Policy, Terms, About and commission policy
 16. Integration, security, performance, deployment and phased launch
 
+## Step 12 — affiliate tracking and referral attribution
+
+- Authenticated members can obtain a unique referral link from their account panel.
+- Referral visits are recorded through `/r/:code`; the referral cookie is HttpOnly, SameSite=Lax and expires after 30 days. A successful new registration may be attributed once to the referring member. Self-referrals and repeat attribution are rejected.
+- Product purchase links route through `/go/:productId`; the destination is loaded from the verified catalogue record, unsafe URLs are rejected, and click records contain only product/source/referrer identifiers and timestamps. No arbitrary redirect URL is accepted.
+- The private affiliate ledger supports idempotent commission reconciliation by trusted server-side code. Only an `approved` commission creates a 30% user-share amount; pending, reversed, duplicate or unlinked commissions do not create payable user share.
+- Commission ingestion is intentionally not exposed as a public endpoint. No partner API, live commission feed, payment processor, withdrawal or payout is connected. The JSON ledger remains single-process development storage.
+
 ## Production status
 
 The account store is a local JSON file intended only for a single-process development baseline. It is not suitable for multi-instance deployment, high concurrency, or production personal-data storage; migrate to a transactional database and add email verification, password reset, account recovery, session management/revocation UI, and operational monitoring before launch.

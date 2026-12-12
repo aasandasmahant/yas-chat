@@ -56,6 +56,7 @@ document.getElementById("preferencesForm").addEventListener("submit",async e=>{
 
 function authFeedback(message){document.getElementById("authFeedback").textContent=message}
 function updateAccountUI(){
+ const referralPanel=document.getElementById("referralPanel");if(referralPanel)referralPanel.hidden=!authenticatedUser;
  const heading=document.getElementById("accountHeading"),status=document.getElementById("accountStatus"),form=document.getElementById("authForm"),logout=document.getElementById("logoutButton");
  if(authenticatedUser){heading.textContent="Signed in";status.textContent="Account: "+authenticatedUser.email+" · Saved products are private to this account.";form.hidden=true;logout.hidden=false;document.getElementById("authMode").hidden=true}
  else{heading.textContent="Your YAS Chat account";status.textContent="Sign in to keep your saved products private across sessions.";form.hidden=false;logout.hidden=true;document.getElementById("authMode").hidden=false;document.getElementById("authMode").textContent=authMode==="login"?"Create account":"Already have an account? Sign in"}
@@ -66,6 +67,11 @@ async function authRequest(path,body){
  if(!response.ok)throw new Error(payload.code||"REQUEST_FAILED");
  return payload;
 }
+async function loadReferralProfile(){
+ if(!authenticatedUser)return;
+ const status=document.getElementById("referralStatus");
+ try{const response=await fetch("/api/referrals/me",{headers:{"Accept":"application/json"},credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.code||"REFERRAL_PROFILE_UNAVAILABLE");const link=window.location.origin+data.profile.sharePath;document.getElementById("referralLink").value=link;status.textContent="Share your link. Your proposed share is 30% of commission actually received and approved by YAS Chat; no payout provider is connected yet.";}catch(error){status.textContent=error.message}
+}
 async function loadSaved(){
  if(!authenticatedUser){saved.clear();renderFeed();authFeedback("Sign in to view your private saved products.");return}
  savedLoading=true;
@@ -74,13 +80,13 @@ async function loadSaved(){
  finally{savedLoading=false;renderFeed()}
 }
 async function bootstrapSession(){
- try{const me=await fetch("/api/auth/me",{headers:{"Accept":"application/json"},credentials:"same-origin"});if(!me.ok)throw new Error("SIGNED_OUT");const payload=await me.json();authenticatedUser=payload.user;const fresh=await authRequest("/api/auth/csrf",{});csrfToken=fresh.csrfToken;updateAccountUI();await loadSaved();await loadPreferences()}
+ try{const me=await fetch("/api/auth/me",{headers:{"Accept":"application/json"},credentials:"same-origin"});if(!me.ok)throw new Error("SIGNED_OUT");const payload=await me.json();authenticatedUser=payload.user;const fresh=await authRequest("/api/auth/csrf",{});csrfToken=fresh.csrfToken;updateAccountUI();await loadReferralProfile();await loadSaved();await loadPreferences()}
  catch{authenticatedUser=null;csrfToken=null;readLocalPreferences();updateAccountUI();applyPreferences();renderFeed()}
 }
 document.getElementById("authMode").addEventListener("click",()=>{authMode=authMode==="login"?"register":"login";document.getElementById("authPassword").setAttribute("autocomplete",authMode==="login"?"current-password":"new-password");document.getElementById("authSubmit").textContent=authMode==="login"?"Sign in":"Create account";updateAccountUI();authFeedback("")});
 document.getElementById("authForm").addEventListener("submit",async event=>{
  event.preventDefault();const button=document.getElementById("authSubmit");button.disabled=true;authFeedback("Please wait…");
- try{const payload=await authRequest("/api/auth/"+authMode,{email:document.getElementById("authEmail").value,password:document.getElementById("authPassword").value});authenticatedUser=payload.user;csrfToken=payload.csrfToken;document.getElementById("authPassword").value="";updateAccountUI();authFeedback("Account session ready.");await loadSaved();await loadPreferences()}
+ try{const payload=await authRequest("/api/auth/"+authMode,{email:document.getElementById("authEmail").value,password:document.getElementById("authPassword").value});authenticatedUser=payload.user;csrfToken=payload.csrfToken;document.getElementById("authPassword").value="";updateAccountUI();authFeedback("Account session ready.");await loadReferralProfile();await loadSaved();await loadPreferences()}
  catch(error){authFeedback(error.message==="PASSWORD_POLICY_FAILED"?"Use a password between 12 and 256 characters.":error.message==="ACCOUNT_ALREADY_EXISTS"?"An account with this email already exists.":error.message==="INVALID_CREDENTIALS"?"Email or password is incorrect.":error.message==="AUTH_RATE_LIMITED"?"Too many attempts. Please try again later.":error.message)}
  finally{button.disabled=false}
 });
@@ -119,7 +125,7 @@ async function openProductDetails(id){
   body.replaceChildren();
   const fields=[["Brand",p.brand&&p.brand.name||p.brand],["Manufacturer",p.manufacturer&&p.manufacturer.name||p.manufacturer],["Marketplace",p.marketplace&&p.marketplace.name||p.marketplace],["Seller",p.seller&&p.seller.name||p.seller],["Category",p.category],["Description",p.description],["Price",p.price!==undefined&&p.price!==null?String(p.price)+(p.currency?" "+p.currency:""):null],["Product source",p.source],["Last verified",p.sourceUpdatedAt||p.updatedAt],["Recommendation evidence",p.recommendation&&p.recommendation.reason],["Review evidence score",p.recommendation&&p.recommendation.score!==null?String(p.recommendation.score):null]];
   fields.forEach(([label,value])=>{if(value===undefined||value===null||String(value).trim()==="")return;const row=document.createElement("div");row.className="detail-row";const heading=document.createElement("strong");heading.textContent=label;const valueNode=document.createElement("div");valueNode.textContent=String(value);row.append(heading,valueNode);body.appendChild(row)});
-  if(typeof p.purchaseUrl==="string"){try{const linkUrl=new URL(p.purchaseUrl);if(linkUrl.protocol==="https:"||linkUrl.protocol==="http:"){const link=document.createElement("a");link.className="detail-link";link.href=linkUrl.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Visit seller offer";body.appendChild(link)}}catch{}}
+  if(typeof p.purchaseUrl==="string"){try{const linkUrl=new URL(p.purchaseUrl);if(linkUrl.protocol==="https:"||linkUrl.protocol==="http:"){const link=document.createElement("a");link.className="detail-link";link.href="/go/"+encodeURIComponent(p.id);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Visit seller offer";body.appendChild(link)}}catch{}}
   const note=document.createElement("p");note.className="detail-status";note.textContent="Only fields supplied by the catalogue source are displayed. Missing or unverified information is not invented.";body.appendChild(note);
  }catch(error){body.textContent=error.message==="PRODUCT_NOT_FOUND"?"This product is no longer available in the catalogue.":"Verified product details could not be loaded. Please try again later."}
 }

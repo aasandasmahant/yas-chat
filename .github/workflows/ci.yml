@@ -2,10 +2,11 @@ name: YAS Chat CI
 
 on:
   push:
-    branches: [main, step-2-product-catalog-api, step-4-security-hardening]
+    branches: [main, step-2-product-catalog-api, step-4-security-hardening, step-12-affiliate-referral]
   pull_request:
     branches: [main]
 
+# Step 12 affiliate referral checks
 permissions:
   contents: read
 
