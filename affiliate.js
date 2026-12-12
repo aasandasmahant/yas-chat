@@ -95,7 +95,7 @@ function createAffiliateService(options = {}) {
     });
   }
 
-  async function recordClick(product, referralCode) {
+  async function recordClick(product, referralCode, visitorUserId = null) {
     if (!product || typeof product.id !== "string" || !product.id || product.id.length > 120) throw new Error("INVALID_PRODUCT");
     let destination;
     try {
@@ -106,7 +106,7 @@ function createAffiliateService(options = {}) {
     return serial(async () => {
       const store = await readStore();
       const referrer = typeof referralCode === "string" && CODE_PATTERN.test(referralCode)
-        ? store.referrals.find(item => safeEqual(item.code, referralCode))
+        ? store.referrals.find(item => safeEqual(item.code, referralCode) && item.userId !== visitorUserId)
         : null;
       const click = {
         id: crypto.randomUUID(),
