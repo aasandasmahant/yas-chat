@@ -67,7 +67,12 @@ async function authRequest(path,body){
  if(!response.ok)throw new Error(payload.code||"REQUEST_FAILED");
  return payload;
 }
-async function loadReferralProfile(){\n if(!authenticatedUser)return;\n const status=document.getElementById("referralStatus");\n try{const response=await fetch("/api/referrals/me",{headers:{"Accept":"application/json"},credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.code||"REFERRAL_PROFILE_UNAVAILABLE");const link=window.location.origin+data.profile.sharePath;document.getElementById("referralLink").value=link;status.textContent="Share your link. Your proposed share is 30% of commission actually received and approved by YAS Chat; no payout provider is connected yet.";}catch(error){status.textContent=error.message}\n}\nasync function loadSaved(){
+async function loadReferralProfile(){
+ if(!authenticatedUser)return;
+ const status=document.getElementById("referralStatus");
+ try{const response=await fetch("/api/referrals/me",{headers:{"Accept":"application/json"},credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.code||"REFERRAL_PROFILE_UNAVAILABLE");const link=window.location.origin+data.profile.sharePath;document.getElementById("referralLink").value=link;status.textContent="Share your link. Your proposed share is 30% of commission actually received and approved by YAS Chat; no payout provider is connected yet.";}catch(error){status.textContent=error.message}
+}
+async function loadSaved(){
  if(!authenticatedUser){saved.clear();renderFeed();authFeedback("Sign in to view your private saved products.");return}
  savedLoading=true;
  try{const response=await fetch("/api/saved-products",{headers:{"Accept":"application/json"},credentials:"same-origin"});if(response.status===401){authenticatedUser=null;csrfToken=null;saved.clear();updateAccountUI();throw new Error("Please sign in again.")}if(!response.ok)throw new Error("Saved products could not be loaded.");const payload=await response.json();saved=new Set((payload.items||[]).map(item=>item.productId));}
