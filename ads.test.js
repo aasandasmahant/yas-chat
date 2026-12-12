@@ -36,7 +36,7 @@ test("campaign validator rejects unsafe links, malformed windows and unknown fie
   const service = createAdsService({ storeFile: path.join(dir, "ads.json") });
   const base = { advertiser: "Brand", title: "Offer", description: "Sponsored", targetUrl: "https://brand.example", startsAt: "2026-12-11T00:00:00.000Z", endsAt: "2026-12-13T00:00:00.000Z" };
   try {
-    assert.equal((await service.create({ ...base, targetUrl: "javascript:alert(1)" })).code, "INVALID_TARGETURL");
+    assert.equal((await service.create({ ...base, targetUrl: "javascript:alert(1)" })).code, "UNSAFE_TARGETURL");
     assert.equal((await service.create({ ...base, targetUrl: "http://brand.example" })).code, "UNSAFE_TARGETURL");
     assert.equal((await service.create({ ...base, startsAt: "2026-12-14T00:00:00.000Z" })).code, "INVALID_CAMPAIGN_WINDOW");
     assert.equal((await service.create({ ...base, owner: "attacker" })).code, "INVALID_CAMPAIGN");
