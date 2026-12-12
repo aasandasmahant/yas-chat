@@ -594,13 +594,35 @@ function createServer(options = {}) {
       res.destroy();
     }
   });
+  server.headersTimeout = 10000;
+  server.requestTimeout = 15000;
+  server.keepAliveTimeout = 5000;
+  server.timeout = 30000;
+  server.maxRequestsPerSocket = 1000;
+  server.maxHeadersCount = 100;
+  return server;
 }
 
 if (require.main === module) {
   const server = createServer();
   server.listen(PORT, "0.0.0.0", () => {
     console.log("YAS Chat server listening on port " + PORT);
+    console.warn("YAS Chat uses private single-process JSON stores. This build is not production-ready for multi-instance or high-concurrency workloads.");
   });
+  let shuttingDown = false;
+  const shutdown = (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log("Received " + signal + "; draining HTTP connections.");
+    server.close(() => process.exit(0));
+    const forceTimer = setTimeout(() => {
+      server.closeAllConnections();
+      process.exit(1);
+    }, 10000);
+    forceTimer.unref();
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 }
 
-module.exports = { createServer, readCatalogue, securityHeaders };
+module.exports = { createServer, readCatalogue, securityHeaders, clientAddress };
