@@ -59,6 +59,12 @@
    </form>
    <button class="auth-button secondary" id="logoutButton" type="button" hidden>Sign out</button>
    <p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p>
+   <div id="referralPanel" class="referral-panel" hidden>
+    <strong>Your referral link</strong>
+    <label for="referralLink">Share this link with friends</label>
+    <input id="referralLink" type="url" readonly value="">
+    <p id="referralStatus" role="status" aria-live="polite">Loading referral information…</p>
+   </div>
   </section>
   <section class="chat-panel" id="chatPanel" hidden aria-label="Private messages">
    <div class="chat-heading"><div><h2>Private Chat</h2><p>Messages are visible only to the two conversation participants.</p></div><button class="auth-button secondary" id="refreshChats" type="button">Refresh</button></div>
