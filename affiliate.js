@@ -130,7 +130,22 @@ function createAffiliateService(options = {}) {
         !["pending", "approved", "reversed"].includes(input.status)) return { ok: false, code: "INVALID_COMMISSION" };
     return serial(async () => {
       const store = await readStore();
-      if (store.commissions.some(item => item.commissionId === input.commissionId)) return { ok: false, code: "DUPLICATE_COMMISSION" };
+      const existing = store.commissions.find(item => item.commissionId === input.commissionId);
+      if (existing) {
+        if (existing.clickId !== input.clickId || existing.amountMinor !== input.amountMinor || existing.currency !== input.currency) {
+          return { ok: false, code: "COMMISSION_CONFLICT" };
+        }
+        if (existing.status === input.status) return { ok: false, code: "DUPLICATE_COMMISSION" };
+        const allowed = (existing.status === "pending" && ["approved", "reversed"].includes(input.status)) ||
+          (existing.status === "approved" && input.status === "reversed");
+        if (!allowed) return { ok: false, code: "INVALID_COMMISSION_TRANSITION" };
+        existing.status = input.status;
+        existing.userShareMinor = input.status === "approved" && existing.referralUserId
+          ? Math.floor(existing.amountMinor * USER_SHARE_PERCENT / 100) : 0;
+        existing.updatedAt = new Date(now()).toISOString();
+        await writeStore(store);
+        return { ok: true, userShareMinor: existing.userShareMinor, currency: existing.currency };
+      }
       const click = store.clicks.find(item => item.id === input.clickId);
       if (!click) return { ok: false, code: "CLICK_NOT_FOUND" };
       const userShareMinor = input.status === "approved" && click.referralUserId
