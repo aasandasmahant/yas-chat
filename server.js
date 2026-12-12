@@ -314,6 +314,26 @@ function createServer(options = {}) {
           const auth = await authService.authenticate(readSessionCookie(req.headers.cookie));
           if (!auth) return sendJson(res, 401, { ok: false, code: "AUTHENTICATION_REQUIRED" });
           const adminPath = pathname.slice("/api/admin/".length);
+          const adsAdminMatch = adminPath.match(/^ads(?:\/([0-9a-f-]{36}))?$/i);
+          if (adsAdminMatch) {
+            if (!await admin.hasPermission(auth.user.id, "ads:manage")) return sendJson(res, 403, { ok: false, code: "ADMIN_PERMISSION_REQUIRED" });
+            if (req.method === "GET" && !adsAdminMatch[1]) return sendJson(res, 200, { ok: true, campaigns: await ads.listAdmin() });
+            if (req.method === "POST" && !adsAdminMatch[1]) {
+              const input = await readRequestBody(req);
+              if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+              delete input.csrfToken;
+              const result = await ads.create(input);
+              return sendJson(res, result.ok ? 201 : 400, result.ok ? result : { ok: false, code: result.code });
+            }
+            if (req.method === "PATCH" && adsAdminMatch[1]) {
+              const input = await readRequestBody(req);
+              if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
+              delete input.csrfToken;
+              const result = await ads.update(adsAdminMatch[1], input);
+              return sendJson(res, result.ok ? 200 : result.code === "CAMPAIGN_NOT_FOUND" ? 404 : 400, result.ok ? result : { ok: false, code: result.code });
+            }
+            return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+          }
           if (adminPath === "me" && req.method === "GET") {
             const profile = await admin.permissionsFor(auth.user.id);
             return sendJson(res, 200, { ok: true, ...profile });
@@ -358,32 +378,6 @@ function createServer(options = {}) {
           }
           return sendJson(res, 404, { ok: false, code: "ADMIN_ROUTE_NOT_FOUND" });
         })().catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "ADMIN_SERVICE_UNAVAILABLE" }); });
-        return;
-      }
-
-      const adminAdsRoute = pathname.match(/^\/api\/admin\/ads(?:\/([0-9a-f-]{36}))?$/i);
-      if (adminAdsRoute) {
-        (async () => {
-          const auth = await authService.authenticate(readSessionCookie(req.headers.cookie));
-          if (!auth) return sendJson(res, 401, { ok: false, code: "AUTHENTICATION_REQUIRED" });
-          if (!await admin.hasPermission(auth.user.id, "ads:manage")) return sendJson(res, 403, { ok: false, code: "ADMIN_PERMISSION_REQUIRED" });
-          if (req.method === "GET" && !adminAdsRoute[1]) return sendJson(res, 200, { ok: true, campaigns: await ads.listAdmin() });
-          if (req.method === "POST" && !adminAdsRoute[1]) {
-            const input = await readRequestBody(req);
-            if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
-            delete input.csrfToken;
-            const result = await ads.create(input);
-            return sendJson(res, result.ok ? 201 : 400, result.ok ? result : { ok: false, code: result.code });
-          }
-          if (req.method === "PATCH" && adminAdsRoute[1]) {
-            const input = await readRequestBody(req);
-            if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
-            delete input.csrfToken;
-            const result = await ads.update(adminAdsRoute[1], input);
-            return sendJson(res, result.ok ? 200 : result.code === "CAMPAIGN_NOT_FOUND" ? 404 : 400, result.ok ? result : { ok: false, code: result.code });
-          }
-          return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
-        })().catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "ADS_ADMIN_UNAVAILABLE" }); });
         return;
       }
 
