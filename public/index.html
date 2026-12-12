@@ -17,6 +17,7 @@
  <button class="side-link" data-nav="chat" data-i18n="chat"><span>▤</span>Chat</button>
  <button class="side-link" data-nav="saved" data-i18n="saved"><span>♡</span>Saved Products</button>
  <button class="side-link" data-nav="profile" data-i18n="profile"><span>◎</span>My Profile</button>
+ <button class="side-link" data-nav="admin" id="adminDrawerLink" hidden><span>⚙</span>Owner Admin</button>
  <div class="side-title">PREFERENCES</div>
  <button class="side-link" data-nav="language" data-i18n="language"><span>文</span>Language</button>
  <button class="side-link" data-nav="settings" data-i18n="settings"><span>⚙</span>Settings</button>
@@ -39,6 +40,7 @@
   <button class="side-link" data-nav="chat"><span>▤</span>Chat</button>
   <button class="side-link" data-nav="saved"><span>♡</span>Saved Products</button>
   <button class="side-link" data-nav="profile"><span>◎</span>Profile</button>
+  <button class="side-link" data-nav="admin" id="adminSidebarLink" hidden><span>⚙</span>Owner Admin</button>
   <div class="side-title">DISCOVER</div>
   <button class="side-link" data-category="Electronics"><span>▣</span>Electronics</button>
   <button class="side-link" data-category="Fashion"><span>◇</span>Fashion</button>
@@ -65,6 +67,12 @@
     <input id="referralLink" type="url" readonly value="">
     <p id="referralStatus" role="status" aria-live="polite">Loading referral information…</p>
    </div>
+  </section>
+  <section class="admin-panel" id="adminPanel" hidden aria-labelledby="adminTitle">
+   <div class="admin-heading"><div><div class="eyebrow">SECURE CONTROL CENTRE</div><h2 id="adminTitle">Owner Admin</h2><p>Manage account roles, suspend access and review security actions.</p></div><button class="auth-button secondary" id="refreshAdmin" type="button">Refresh</button></div>
+   <p id="adminStatus" role="status" aria-live="polite">Checking administrator permissions…</p>
+   <div class="admin-section" id="adminUsersSection" hidden><h3>Accounts & roles</h3><div id="adminUsers" class="admin-users"></div></div>
+   <div class="admin-section" id="adminAuditSection" hidden><h3>Security audit log</h3><div id="adminAudit" class="admin-audit"></div></div>
   </section>
   <section class="chat-panel" id="chatPanel" hidden aria-label="Private messages">
    <div class="chat-heading"><div><h2>Private Chat</h2><p>Messages are visible only to the two conversation participants.</p></div><button class="auth-button secondary" id="refreshChats" type="button">Refresh</button></div>
