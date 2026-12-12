@@ -18,6 +18,7 @@ const ROOT = __dirname;
 const DEFAULT_DATA_FILE = path.join(ROOT, "data", "products.json");
 const DEFAULT_PUBLIC_DIR = path.join(ROOT, "public");
 const PORT = Number(process.env.PORT || 3000);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error("INVALID_PORT");
 const MAX_LIMIT = 50;
 const MAX_QUERY_LENGTH = 100;
 const MAX_REQUEST_TARGET = 2048;
@@ -87,7 +88,7 @@ function readCatalogue(dataFile) {
 function withProductEvidence(product) { return { ...product, recommendation: evaluateRecommendation(product) }; }
 
 function securityHeaders() {
-  return {
+  const headers = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -96,6 +97,16 @@ function securityHeaders() {
     "Cross-Origin-Resource-Policy": "same-origin",
     "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' https: data:; connect-src 'self'; script-src 'self'; style-src 'self'"
   };
+  if (process.env.NODE_ENV === "production" && process.env.YAS_TRUST_PROXY_TLS === "1") headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+  return headers;
+}
+
+function clientAddress(req) {
+  if (process.env.YAS_TRUST_PROXY === "1" && typeof req.headers["x-forwarded-for"] === "string") {
+    const forwarded = req.headers["x-forwarded-for"].split(",")[0].trim();
+    if (forwarded && forwarded.length <= 64) return forwarded;
+  }
+  return clientAddress(req);
 }
 
 function sendJson(res, status, body) {
@@ -125,7 +136,7 @@ function createServer(options = {}) {
     cacheTtlMs: options.providerCacheTtlMs
   });
 
-  return http.createServer((req, res) => {
+  const server = http.createServer((req, res) => {
     try {
       if (typeof req.url !== "string" || req.url.length > MAX_REQUEST_TARGET) {
         return sendJson(res, 414, { ok: false, code: "REQUEST_TARGET_TOO_LARGE" });
@@ -304,6 +315,7 @@ function createServer(options = {}) {
           const input = await readRequestBody(req);
           if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
           const result = await admin.bootstrapOwner(auth.user.id, req.headers["x-yas-owner-bootstrap-token"], process.env.YAS_OWNER_BOOTSTRAP_TOKEN || "");
+          if (result.ok) process.env.YAS_OWNER_BOOTSTRAP_TOKEN = "";
           return sendJson(res, result.ok ? 201 : result.code === "OWNER_ALREADY_CONFIGURED" ? 409 : 403, result);
         })().catch(() => { if (!res.headersSent) sendJson(res, 503, { ok: false, code: "OWNER_BOOTSTRAP_UNAVAILABLE" }); });
         return;
@@ -476,7 +488,13 @@ function createServer(options = {}) {
       if (req.method === "GET" && pathname === "/api/health") {
         try {
           const productCount = readCatalogue(dataFile).length;
-          return sendJson(res, 200, { ok: true, service: "yas-chat", catalogue: "read-only", productCount });
+          return sendJson(res, 200, {
+            ok: true, service: "yas-chat", catalogue: "read-only", productCount,
+            storage: { mode: "private-json-single-process", productionReady: false },
+            integrations: { productProviders: providerRegistry.list().length, affiliateNetwork: false, payments: false, adNetwork: false },
+            productionReady: false,
+            blockers: ["Transactional multi-instance database is not configured.", "Email verification, password recovery and owner recovery are not configured.", "Production affiliate, payment and ad-network providers are not connected.", "Legal policies still require operator identity details and qualified review.", "No VPS deployment or live operational monitoring has been completed."]
+          });
         } catch {
           return sendJson(res, 503, { ok: false, code: "CATALOGUE_UNAVAILABLE" });
         }
