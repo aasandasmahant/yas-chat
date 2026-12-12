@@ -189,7 +189,7 @@ function createAuthService(options = {}) {
     const normalized = String(email || "").trim().toLowerCase();
     if (!normalized || normalized.length > EMAIL_MAX) return null;
     const store = await readStore();
-    const user = store.users.find((item) => item.email === normalized);
+    const user = store.users.find((item) => item.email === normalized && item.status !== "disabled");
     return user ? { id: user.id, email: user.email } : null;
   }
 
