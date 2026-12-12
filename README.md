@@ -101,6 +101,16 @@ Do not add fake data to make the feed look populated. Do not claim a verified pu
 4. Send the one-time `POST /api/admin/bootstrap-owner` request with the signed-in session cookie, `X-YAS-Owner-Bootstrap-Token` header and JSON body `{"csrfToken":"<current-csrf-token>"}`.
 5. After a successful response, remove `YAS_OWNER_BOOTSTRAP_TOKEN` from the environment and restart the service. The owner assignment remains in the private admin store.
 
+## Step 15 — Privacy Policy, Terms, About and Commission Policy
+
+- Adds public pages for the Privacy Policy, Terms of Service, About YAS Chat and Affiliate & Commission Policy.
+- Adds an in-app About & Policies screen reachable from the existing left menu and three-dot About menu.
+- The Privacy Policy describes account identifiers, password/session hashes, private messages, saved products, preferences, referral attribution, ad clicks, audit records, cookies, current JSON storage and missing retention/deletion workflows.
+- The Terms explain beta status, account security, product-data limitations, user content, sponsored-placement labelling, external seller links and referral-programme limits.
+- The Commission Policy explains that the proposed 30% member share is calculated from the platform's net affiliate commission actually received and approved, not from the product purchase price. Pending, reversed, refunded, fraudulent or unlinked amounts do not become payable.
+- A proposed USD $10 equivalent payout threshold is documented as not active. No production affiliate partner, payment processor, withdrawal or payout service is connected.
+- All policy pages are explicitly marked as drafts requiring operator contact details and qualified legal review before public launch. They do not claim legal compliance or create a current payout promise.
+
 ## Production status
 
 The account store is a local JSON file intended only for a single-process development baseline. It is not suitable for multi-instance deployment, high concurrency, or production personal-data storage; migrate to a transactional database and add email verification, password reset, account recovery, session management/revocation UI, and operational monitoring before launch.
