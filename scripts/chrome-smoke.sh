@@ -32,6 +32,10 @@ fi
 curl --fail --silent "http://127.0.0.1:$PORT/styles.css" >/dev/null
 curl --fail --silent "http://127.0.0.1:$PORT/app.js" >/dev/null
 curl --fail --silent "http://127.0.0.1:$PORT/i18n.js" >/dev/null
+curl --fail --silent "http://127.0.0.1:$PORT/legal.css" >/dev/null
+for page in about privacy terms commission; do curl --fail --silent "http://127.0.0.1:$PORT/$page.html" >/dev/null; done
+HEALTH="$(curl --fail --silent "http://127.0.0.1:$PORT/api/health")"
+grep -q '"productionReady":false' <<<"$HEALTH"
 DISCOVERY="$(curl --fail --silent "http://127.0.0.1:$PORT/api/discover/products?limit=5")"
 grep -q '"ok":true' <<<"$DISCOVERY"
 grep -q '"products":\[\]' <<<"$DISCOVERY"
