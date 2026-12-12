@@ -323,6 +323,7 @@ function createServer(options = {}) {
               if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
               delete input.csrfToken;
               const result = await ads.create(input);
+              if (result.ok) await admin.recordEvent(auth.user.id, result.campaign.id, "ads.campaign.created", { status: result.campaign.status }, "ads:manage");
               return sendJson(res, result.ok ? 201 : 400, result.ok ? result : { ok: false, code: result.code });
             }
             if (req.method === "PATCH" && adsAdminMatch[1]) {
@@ -330,6 +331,7 @@ function createServer(options = {}) {
               if (!authService.verifyCsrf(auth, input.csrfToken)) return sendJson(res, 403, { ok: false, code: "CSRF_VALIDATION_FAILED" });
               delete input.csrfToken;
               const result = await ads.update(adsAdminMatch[1], input);
+              if (result.ok) await admin.recordEvent(auth.user.id, result.campaign.id, "ads.campaign.updated", { status: result.campaign.status }, "ads:manage");
               return sendJson(res, result.ok ? 200 : result.code === "CAMPAIGN_NOT_FOUND" ? 404 : 400, result.ok ? result : { ok: false, code: result.code });
             }
             return sendJson(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
