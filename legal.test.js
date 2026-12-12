@@ -13,7 +13,7 @@ test("legal documents disclose current development limitations and key programme
     fs.readFile(path.join(root, "about.html"), "utf8"),
     fs.readFile(path.join(root, "index.html"), "utf8")
   ]);
-  for (const document of [privacy, terms, commission, about]) {
+  for (const document of [privacy, terms, commission]) {
     assert.match(document, /DRAFT|draft/i);
     assert.match(document, /12 December 2026/);
   }
@@ -29,5 +29,6 @@ test("legal documents disclose current development limitations and key programme
   assert.match(commission, /USD \$10 equivalent/);
   assert.match(commission, /No payout is currently available/i);
   assert.match(about, /not a video feed/i);
+  assert.match(about, /early development build/i);
   for (const route of ["/about.html", "/privacy.html", "/terms.html", "/commission.html"]) assert.ok(index.includes(route));
 });
