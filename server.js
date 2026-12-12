@@ -106,7 +106,7 @@ function clientAddress(req) {
     const forwarded = req.headers["x-forwarded-for"].split(",")[0].trim();
     if (forwarded && forwarded.length <= 64) return forwarded;
   }
-  return clientAddress(req);
+  return req.socket.remoteAddress || "unknown";
 }
 
 function sendJson(res, status, body) {
