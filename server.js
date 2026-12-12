@@ -56,6 +56,12 @@ function readSessionCookie(header) {
   return pair ? pair.slice("yas_session=".length) : "";
 }
 
+function readCookie(header, name) {
+  const prefix = name + "=";
+  const pair = String(header || "").split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
+  return pair ? pair.slice(prefix.length) : "";
+}
+
 function readCatalogue(dataFile) {
   let parsed;
   try {
@@ -132,10 +138,16 @@ function createServer(options = {}) {
           if (req.method === "POST") input = await readRequestBody(req);
           const token = readSessionCookie(req.headers.cookie);
           const result = await authService.handle(route, input, token, req.socket.remoteAddress || "unknown");
+          const referralCookie = readCookie(req.headers.cookie, "yas_ref");
+          if (route === "register" && result.status === 201 && result.body.user && referralCookie) {
+            await affiliate.attributeSignup(result.body.user.id, referralCookie);
+          }
           const headers = { ...securityHeaders(), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+          if (route === "register" && referralCookie) headers["Set-Cookie"] = ["yas_ref=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"];
           if (result.cookie) {
             const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-            headers["Set-Cookie"] = "yas_session=" + result.cookie + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800" + secure;
+            const sessionCookie = "yas_session=" + result.cookie + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800" + secure;
+            headers["Set-Cookie"] = headers["Set-Cookie"] ? [sessionCookie, ...headers["Set-Cookie"]] : sessionCookie;
           } else if (route === "logout" && result.status === 200) {
             const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
             headers["Set-Cookie"] = "yas_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0" + secure;
