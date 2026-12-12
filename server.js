@@ -307,7 +307,8 @@ function createServer(options = {}) {
           catch { return sendJson(res, 503, { ok: false, code: "CATALOGUE_UNAVAILABLE" }); }
           if (!product || typeof product.purchaseUrl !== "string") return sendJson(res, 404, { ok: false, code: "PURCHASE_LINK_NOT_AVAILABLE" });
           try {
-            const tracked = await affiliate.recordClick(product, readCookie(req.headers.cookie, "yas_ref"));
+            const visitor = await authService.authenticate(readSessionCookie(req.headers.cookie));
+            const tracked = await affiliate.recordClick(product, readCookie(req.headers.cookie, "yas_ref"), visitor ? visitor.user.id : null);
             res.writeHead(302, { ...securityHeaders(), "Location": tracked.destination, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
             res.end();
           } catch { return sendJson(res, 400, { ok: false, code: "PURCHASE_LINK_NOT_SAFE" }); }
